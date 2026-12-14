@@ -44,17 +44,17 @@ jobs:
 
       - name: Lint
         if: hashFiles('Cargo.toml') != ''
-        run: cargo clippy --workspace --all-targets -- -D warnings
+        run: cargo clippy --locked --workspace --all-targets -- -D warnings
 
       - name: Test
         if: hashFiles('Cargo.toml') != ''
-        run: cargo test --workspace
+        run: cargo test --locked --workspace
 
       - name: Documentation
         if: hashFiles('Cargo.toml') != ''
         env:
           RUSTDOCFLAGS: -D warnings
-        run: cargo doc --workspace --no-deps
+        run: cargo doc --locked --workspace --no-deps
 
   branch-name:
     if: github.event_name == 'pull_request' && github.event.action != 'labeled'
