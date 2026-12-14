@@ -9,6 +9,9 @@ license = "MIT OR Apache-2.0"
 repository = "https://github.com/nbenhadi/volun-forge"
 publish = false
 
+[workspace.dependencies]
+volun-core = { path = "crates/volun-core" }
+
 [workspace.lints.rust]
 unsafe_code = "forbid"
 missing_docs = "warn"
