@@ -1,5 +1,6 @@
 use std::collections::VecDeque;
 
+use crate::cell_set::CellSet;
 use crate::{CellId, Generator, Grid, Rng, Seed, Step};
 
 /// The error of changing a passage.
@@ -172,10 +173,9 @@ impl<G: Grid> Maze<G> {
     /// The walk begins with `start`. A cell outside the grid has no walk.
     #[must_use]
     pub fn walk(&self, start: CellId) -> Walk<'_, G> {
-        let mut seen = vec![false; self.grid.cell_count()];
+        let mut seen = CellSet::new(self.grid.cell_count());
         let mut queue = VecDeque::new();
-        if self.grid.contains(start) {
-            seen[start.index()] = true;
+        if seen.insert(start) {
             queue.push_back(start);
         }
         Walk {
@@ -237,7 +237,7 @@ fn slot_bit(slot: usize) -> Option<u8> {
 #[derive(Debug)]
 pub struct Walk<'a, G: Grid> {
     maze: &'a Maze<G>,
-    seen: Vec<bool>,
+    seen: CellSet,
     queue: VecDeque<CellId>,
 }
 
@@ -247,8 +247,7 @@ impl<G: Grid> Iterator for Walk<'_, G> {
     fn next(&mut self) -> Option<CellId> {
         let cell = self.queue.pop_front()?;
         for next in self.maze.passages(cell) {
-            if !self.seen[next.index()] {
-                self.seen[next.index()] = true;
+            if self.seen.insert(next) {
                 self.queue.push_back(next);
             }
         }
