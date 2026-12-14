@@ -9,8 +9,8 @@ use volun_core::{
 
 struct DepthFirst;
 
-impl Generator for DepthFirst {
-    fn steps<G: Grid>(&self, grid: &G, mut rng: Rng) -> impl Iterator<Item = Step> {
+impl<G: Grid> Generator<G> for DepthFirst {
+    fn steps(&self, grid: &G, mut rng: Rng) -> impl Iterator<Item = Step> {
         let mut seen = vec![false; grid.cell_count()];
         let mut stack = Vec::new();
         if grid.cell_count() > 0 {

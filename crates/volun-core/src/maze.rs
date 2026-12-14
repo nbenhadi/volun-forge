@@ -60,7 +60,11 @@ impl<G: Grid> Maze<G> {
     ///
     /// Returns [`MazeError::NotNeighbors`] when the generator gives a step
     /// between cells that do not touch.
-    pub fn generate<A: Generator>(grid: G, generator: &A, seed: Seed) -> Result<Self, MazeError> {
+    pub fn generate<A: Generator<G>>(
+        grid: G,
+        generator: &A,
+        seed: Seed,
+    ) -> Result<Self, MazeError> {
         let mut maze = Self::new(grid);
         let Self { grid, passages, .. } = &mut maze;
         for step in generator.steps(&*grid, Rng::new(seed)) {

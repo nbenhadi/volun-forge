@@ -69,6 +69,14 @@ impl Rng {
         usize::try_from(below).ok()
     }
 
+    /// Returns one of the items, picked at random.
+    ///
+    /// Every item has the same chance. It returns `None` when there are no
+    /// items.
+    pub fn choose<'a, T>(&mut self, items: &'a [T]) -> Option<&'a T> {
+        self.index(items.len()).and_then(|index| items.get(index))
+    }
+
     /// Puts the items in a random order. Every order has the same chance.
     pub fn shuffle<T>(&mut self, items: &mut [T]) {
         for last in (1..items.len()).rev() {
@@ -179,6 +187,28 @@ mod tests {
             seen[index.min(4)] = true;
         }
         assert!(seen.iter().all(|reached| *reached));
+    }
+
+    #[test]
+    fn chooses_nothing_from_nothing() {
+        let none: [u32; 0] = [];
+        assert_eq!(rng(1).choose(&none), None);
+    }
+
+    #[test]
+    fn chooses_the_only_item() {
+        assert_eq!(rng(1).choose(&[9]), Some(&9));
+    }
+
+    #[test]
+    fn chooses_the_item_of_the_reference_index() {
+        let items: Vec<u32> = (10..20).collect();
+        let mut rng = rng(7);
+        let chosen: Vec<_> = (0..6).map(|_| rng.choose(&items).copied()).collect();
+        assert_eq!(
+            chosen,
+            [Some(17), Some(14), Some(16), Some(13), Some(14), Some(15)]
+        );
     }
 
     #[test]

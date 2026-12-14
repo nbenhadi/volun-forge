@@ -17,11 +17,10 @@ pub struct NotSet;
 /// ```
 ///
 /// ```compile_fail
-/// use volun_core::{Generator, Maze, SquareGrid};
+/// use volun_core::{Generator, Grid, Maze, Rng, SquareGrid, Step};
 /// # struct Chain;
-/// # impl Generator for Chain {
-/// #     fn steps<G: volun_core::Grid>(&self, _: &G, _: volun_core::Rng)
-/// #         -> impl Iterator<Item = volun_core::Step> { std::iter::empty() }
+/// # impl<G: Grid> Generator<G> for Chain {
+/// #     fn steps(&self, _: &G, _: Rng) -> impl Iterator<Item = Step> { std::iter::empty() }
 /// # }
 ///
 /// let grid = SquareGrid::new(3, 3).unwrap();
@@ -33,8 +32,8 @@ pub struct NotSet;
 ///
 /// struct Chain;
 ///
-/// impl Generator for Chain {
-///     fn steps<G: Grid>(&self, grid: &G, _rng: Rng) -> impl Iterator<Item = Step> {
+/// impl<G: Grid> Generator<G> for Chain {
+///     fn steps(&self, grid: &G, _rng: Rng) -> impl Iterator<Item = Step> {
 ///         let cells = u32::try_from(grid.cell_count()).unwrap_or(0);
 ///         (1..cells)
 ///             .map(|next| (CellId::new(next - 1), CellId::new(next)))
@@ -76,7 +75,7 @@ impl<G: Grid> Maze<G> {
 impl<G: Grid, A, S> MazeBuilder<G, A, S> {
     /// Sets the algorithm that carves the maze.
     #[must_use]
-    pub fn generator<N: Generator>(self, generator: N) -> MazeBuilder<G, N, S> {
+    pub fn generator<N: Generator<G>>(self, generator: N) -> MazeBuilder<G, N, S> {
         MazeBuilder {
             grid: self.grid,
             generator,
@@ -113,7 +112,7 @@ impl<G: Grid, A, S> MazeBuilder<G, A, S> {
     }
 }
 
-impl<G: Grid, A: Generator> MazeBuilder<G, A, Seed> {
+impl<G: Grid, A: Generator<G>> MazeBuilder<G, A, Seed> {
     /// Makes the maze.
     ///
     /// # Errors

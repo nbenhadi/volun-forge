@@ -21,8 +21,8 @@ pub enum Step {
 ///
 /// struct Chain;
 ///
-/// impl Generator for Chain {
-///     fn steps<G: Grid>(&self, grid: &G, _rng: Rng) -> impl Iterator<Item = Step> {
+/// impl<G: Grid> Generator<G> for Chain {
+///     fn steps(&self, grid: &G, _rng: Rng) -> impl Iterator<Item = Step> {
 ///         let cells = u32::try_from(grid.cell_count()).unwrap_or(0);
 ///         (1..cells)
 ///             .map(|next| (CellId::new(next - 1), CellId::new(next)))
@@ -41,13 +41,36 @@ pub enum Step {
 /// assert!(matches!(steps.next(), Some(Step::Open(..))));
 /// # Ok::<(), Box<dyn std::error::Error>>(())
 /// ```
-pub trait Generator {
+///
+/// The grid is a parameter of the trait, because some algorithms only make
+/// sense on one shape of grid. An algorithm for any grid is written for every
+/// `G`, and one for squares is written for [`SquareGrid`](crate::SquareGrid)
+/// alone. Using it with another grid does not compile:
+///
+/// ```compile_fail
+/// use volun_core::{CellId, Generator, Grid, Maze, Rng, Seed, SquareGrid, Step};
+/// # struct Single;
+/// # impl Grid for Single {
+/// #     fn cell_count(&self) -> usize { 1 }
+/// #     fn neighbors(&self, _: CellId) -> impl Iterator<Item = CellId> { std::iter::empty() }
+/// # }
+/// struct OnlyForSquares;
+///
+/// impl Generator<SquareGrid> for OnlyForSquares {
+///     fn steps(&self, _: &SquareGrid, _: Rng) -> impl Iterator<Item = Step> {
+///         std::iter::empty()
+///     }
+/// }
+///
+/// let _ = Maze::generate(Single, &OnlyForSquares, Seed::new(1));
+/// ```
+pub trait Generator<G: Grid> {
     /// Returns the steps that carve a maze in `grid`, starting with every wall
     /// closed.
     ///
     /// The steps depend only on the grid and on `rng`, so the same seed gives
     /// the same steps.
-    fn steps<G: Grid>(&self, grid: &G, rng: Rng) -> impl Iterator<Item = Step>;
+    fn steps(&self, grid: &G, rng: Rng) -> impl Iterator<Item = Step>;
 }
 
 #[cfg(test)]
@@ -64,7 +87,7 @@ mod tests {
         SquareGrid::new(3, 3)
     }
 
-    fn steps_of(generator: &impl Generator, seed: u64) -> Result<Vec<Step>, GridError> {
+    fn steps_of(generator: &impl Generator<SquareGrid>, seed: u64) -> Result<Vec<Step>, GridError> {
         Ok(generator
             .steps(&grid()?, Rng::new(Seed::new(seed)))
             .collect())
