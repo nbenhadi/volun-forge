@@ -12,11 +12,12 @@ mod solver;
 mod square_grid;
 #[cfg(test)]
 mod testing;
+mod union_find;
 
 pub use builder::{MazeBuilder, NotSet};
 pub use cell::CellId;
 pub use generator::{Generator, Step};
-pub use generators::{BinaryTree, DepthFirst, Sidewinder, Wilson};
+pub use generators::{BinaryTree, DepthFirst, Kruskal, Sidewinder, Wilson};
 pub use grid::Grid;
 pub use maze::{Maze, MazeError, Walk};
 pub use rng::{Rng, Seed};
