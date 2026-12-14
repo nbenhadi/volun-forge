@@ -53,37 +53,8 @@ pub trait Generator {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::testing::{Broken, Chain, Shuffled};
     use crate::{GridError, Maze, MazeError, Seed, SquareGrid};
-
-    struct Chain;
-
-    impl Generator for Chain {
-        fn steps<G: Grid>(&self, grid: &G, _rng: Rng) -> impl Iterator<Item = Step> {
-            let cells = u32::try_from(grid.cell_count()).unwrap_or(0);
-            (1..cells)
-                .map(|next| (CellId::new(next - 1), CellId::new(next)))
-                .filter(move |(a, b)| grid.neighbors(*a).any(|other| other == *b))
-                .map(|(a, b)| Step::Open(a, b))
-        }
-    }
-
-    struct Shuffled;
-
-    impl Generator for Shuffled {
-        fn steps<G: Grid>(&self, grid: &G, mut rng: Rng) -> impl Iterator<Item = Step> {
-            let mut steps: Vec<Step> = Chain.steps(grid, rng.clone()).collect();
-            rng.shuffle(&mut steps);
-            steps.into_iter()
-        }
-    }
-
-    struct Broken;
-
-    impl Generator for Broken {
-        fn steps<G: Grid>(&self, _grid: &G, _rng: Rng) -> impl Iterator<Item = Step> {
-            [Step::Open(CellId::new(0), CellId::new(4))].into_iter()
-        }
-    }
 
     fn id(index: u32) -> CellId {
         CellId::new(index)
