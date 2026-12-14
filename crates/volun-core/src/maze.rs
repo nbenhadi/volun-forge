@@ -66,10 +66,28 @@ impl<G: Grid> Maze<G> {
         generator: &A,
         seed: Seed,
     ) -> Result<Self, MazeError> {
-        let mut maze = Self::new(grid);
+        let mut maze = Self::initial(grid, generator)?;
         let Self { grid, passages, .. } = &mut maze;
         for step in generator.steps(&*grid, Rng::new(seed)) {
             Self::change(grid, passages, step)?;
+        }
+        Ok(maze)
+    }
+
+    /// Returns the maze that the steps of a generator are meant for: every
+    /// wall closed, or every passage open if the generator says so.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`MazeError::NotNeighbors`] if the grid gives an edge between
+    /// cells that do not touch.
+    pub fn initial<A: Generator<G>>(grid: G, generator: &A) -> Result<Self, MazeError> {
+        let mut maze = Self::new(grid);
+        if generator.starts_open() {
+            let Self { grid, passages, .. } = &mut maze;
+            for (a, b) in grid.edges() {
+                Self::change(grid, passages, Step::Open(a, b))?;
+            }
         }
         Ok(maze)
     }
@@ -258,6 +276,7 @@ impl<G: Grid> Iterator for Walk<'_, G> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::testing::{Chain, OpenAll};
     use crate::{GridError, SquareGrid};
 
     fn id(index: u32) -> CellId {
@@ -420,6 +439,24 @@ mod tests {
             assert_eq!(maze.open(id(a), id(b)), Ok(()));
         }
         assert!(!maze.is_perfect());
+        Ok(())
+    }
+
+    #[test]
+    fn the_initial_maze_of_most_generators_has_every_wall_closed()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let maze = Maze::initial(SquareGrid::new(3, 3)?, &Chain)?;
+        assert_eq!(maze.passage_count(), 0);
+        Ok(())
+    }
+
+    #[test]
+    fn the_initial_maze_of_a_generator_that_starts_open_has_every_passage_open()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let maze = Maze::initial(SquareGrid::new(3, 3)?, &OpenAll)?;
+        assert_eq!(maze.passage_count(), 12);
+        assert!(maze.is_open(id(0), id(1)));
+        assert!(maze.is_open(id(4), id(7)));
         Ok(())
     }
 

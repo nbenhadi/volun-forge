@@ -71,12 +71,22 @@ pub trait Generator<G: Grid> {
     /// The steps depend only on the grid and on `rng`, so the same seed gives
     /// the same steps.
     fn steps(&self, grid: &G, rng: Rng) -> impl Iterator<Item = Step>;
+
+    /// Returns whether the maze starts with every passage open, so that the
+    /// steps put walls up. It is `false` when it starts with every wall
+    /// closed, which is what most algorithms do.
+    ///
+    /// Use [`Maze::initial`](crate::Maze::initial) to get the maze that the
+    /// steps are meant for.
+    fn starts_open(&self) -> bool {
+        false
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::testing::{Broken, Chain, Shuffled};
+    use crate::testing::{Broken, Chain, OpenAll, Shuffled};
     use crate::{GridError, Maze, MazeError, Seed, SquareGrid};
 
     fn id(index: u32) -> CellId {
@@ -91,6 +101,12 @@ mod tests {
         Ok(generator
             .steps(&grid()?, Rng::new(Seed::new(seed)))
             .collect())
+    }
+
+    #[test]
+    fn a_generator_starts_with_every_wall_closed_unless_it_says_otherwise() {
+        assert!(!Generator::<SquareGrid>::starts_open(&Chain));
+        assert!(Generator::<SquareGrid>::starts_open(&OpenAll));
     }
 
     #[test]
