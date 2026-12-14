@@ -39,3 +39,39 @@ impl<G: Grid> Generator<G> for Broken {
         [Step::Open(CellId::new(0), CellId::new(5))].into_iter()
     }
 }
+
+pub fn check_contract<A: Generator<crate::SquareGrid>>(
+    generator: &A,
+) -> Result<(), Box<dyn std::error::Error>> {
+    use crate::{Maze, Seed, SquareGrid};
+
+    for (width, height, seed) in [
+        (1, 1, 0),
+        (1, 7, 1),
+        (7, 1, 2),
+        (2, 2, 3),
+        (9, 6, 4),
+        (20, 15, 5),
+    ] {
+        let grid = SquareGrid::new(width, height)?;
+        let seed = Seed::new(seed);
+        let maze = Maze::generate(grid, generator, seed)?;
+        assert!(maze.is_perfect(), "{width}x{height} is not perfect");
+        assert_eq!(
+            maze,
+            Maze::generate(grid, generator, seed)?,
+            "{width}x{height} changes"
+        );
+
+        let mut by_steps = Maze::new(grid);
+        for step in generator.steps(&grid, Rng::new(seed)) {
+            by_steps.apply(step)?;
+        }
+        assert_eq!(maze, by_steps, "{width}x{height} differs step by step");
+    }
+    let grid = SquareGrid::new(20, 15)?;
+    let first = Maze::generate(grid, generator, Seed::new(1))?;
+    let second = Maze::generate(grid, generator, Seed::new(2))?;
+    assert_ne!(first, second, "two seeds give the same maze");
+    Ok(())
+}
