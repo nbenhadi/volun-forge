@@ -1,6 +1,6 @@
 use std::collections::VecDeque;
 
-use crate::{CellId, Grid};
+use crate::{CellId, Generator, Grid, Rng, Seed, Step};
 
 /// The error of changing a passage.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
@@ -40,6 +40,30 @@ impl<G: Grid> Maze<G> {
         Self { grid, passages }
     }
 
+    /// Makes a maze in `grid` with a generator, from the first step to the last.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`MazeError::NotNeighbors`] when the generator gives a step
+    /// between cells that do not touch.
+    pub fn generate<A: Generator>(grid: G, generator: &A, seed: Seed) -> Result<Self, MazeError> {
+        let mut maze = Self::new(grid);
+        let Self { grid, passages } = &mut maze;
+        for step in generator.steps(&*grid, Rng::new(seed)) {
+            Self::change(grid, passages, step)?;
+        }
+        Ok(maze)
+    }
+
+    /// Applies one step of a generator.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`MazeError::NotNeighbors`] when the cells do not touch.
+    pub fn apply(&mut self, step: Step) -> Result<(), MazeError> {
+        Self::change(&self.grid, &mut self.passages, step)
+    }
+
     /// Returns the grid of the maze.
     #[must_use]
     pub const fn grid(&self) -> &G {
@@ -52,10 +76,7 @@ impl<G: Grid> Maze<G> {
     ///
     /// Returns [`MazeError::NotNeighbors`] when the cells do not touch.
     pub fn open(&mut self, a: CellId, b: CellId) -> Result<(), MazeError> {
-        let (from, back) = self.bits(a, b)?;
-        self.passages[a.index()] |= from;
-        self.passages[b.index()] |= back;
-        Ok(())
+        self.apply(Step::Open(a, b))
     }
 
     /// Closes the passage between two cells that touch.
@@ -64,10 +85,7 @@ impl<G: Grid> Maze<G> {
     ///
     /// Returns [`MazeError::NotNeighbors`] when the cells do not touch.
     pub fn close(&mut self, a: CellId, b: CellId) -> Result<(), MazeError> {
-        let (from, back) = self.bits(a, b)?;
-        self.passages[a.index()] &= !from;
-        self.passages[b.index()] &= !back;
-        Ok(())
+        self.apply(Step::Close(a, b))
     }
 
     /// Returns whether the passage between two cells is open.
@@ -75,8 +93,7 @@ impl<G: Grid> Maze<G> {
     /// Two cells that do not touch have no passage.
     #[must_use]
     pub fn is_open(&self, a: CellId, b: CellId) -> bool {
-        self.bits(a, b)
-            .is_ok_and(|(from, _)| self.passages[a.index()] & from != 0)
+        Self::bits(&self.grid, a, b).is_ok_and(|(from, _)| self.passages[a.index()] & from != 0)
     }
 
     /// Returns the cells that can be reached from `cell` in one step.
@@ -127,17 +144,30 @@ impl<G: Grid> Maze<G> {
         cells > 0 && self.passage_count() + 1 == cells && self.walk(CellId::new(0)).count() == cells
     }
 
-    fn bits(&self, a: CellId, b: CellId) -> Result<(u8, u8), MazeError> {
-        let from = self.bit(a, b).ok_or(MazeError::NotNeighbors)?;
-        let back = self.bit(b, a).ok_or(MazeError::NotNeighbors)?;
+    fn change(grid: &G, passages: &mut [u8], step: Step) -> Result<(), MazeError> {
+        let (a, b, open) = match step {
+            Step::Open(a, b) => (a, b, true),
+            Step::Close(a, b) => (a, b, false),
+        };
+        let (from, back) = Self::bits(grid, a, b)?;
+        if open {
+            passages[a.index()] |= from;
+            passages[b.index()] |= back;
+        } else {
+            passages[a.index()] &= !from;
+            passages[b.index()] &= !back;
+        }
+        Ok(())
+    }
+
+    fn bits(grid: &G, a: CellId, b: CellId) -> Result<(u8, u8), MazeError> {
+        let from = Self::bit(grid, a, b).ok_or(MazeError::NotNeighbors)?;
+        let back = Self::bit(grid, b, a).ok_or(MazeError::NotNeighbors)?;
         Ok((from, back))
     }
 
-    fn bit(&self, cell: CellId, neighbor: CellId) -> Option<u8> {
-        let slot = self
-            .grid
-            .neighbors(cell)
-            .position(|next| next == neighbor)?;
+    fn bit(grid: &G, cell: CellId, neighbor: CellId) -> Option<u8> {
+        let slot = grid.neighbors(cell).position(|next| next == neighbor)?;
         slot_bit(slot)
     }
 }
