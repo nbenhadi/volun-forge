@@ -173,3 +173,93 @@ pub fn longest_straight_wall(maze: &crate::Maze<crate::SquareGrid>) -> u32 {
     }
     longest
 }
+
+/// The distance in steps from `from` to every cell, worked out in the slowest
+/// and simplest way, so that it does not depend on any solver.
+pub fn reference_distances<G: Grid>(maze: &crate::Maze<G>, from: CellId) -> Vec<u32> {
+    let cells = maze.grid().cell_count();
+    let mut distance = vec![u32::MAX; cells];
+    if let Some(start) = distance.get_mut(from.index()) {
+        *start = 0;
+    }
+    let mut changed = true;
+    while changed {
+        changed = false;
+        for a in (0..cells).filter_map(|cell| u32::try_from(cell).ok()) {
+            let here = distance[a as usize];
+            if here == u32::MAX {
+                continue;
+            }
+            for b in maze.passages(CellId::new(a)) {
+                if here + 1 < distance[b.index()] {
+                    distance[b.index()] = here + 1;
+                    changed = true;
+                }
+            }
+        }
+    }
+    distance
+}
+
+/// A maze with loops: a perfect one with a quarter of the walls taken down.
+pub fn loopy(
+    width: u32,
+    height: u32,
+    seed: u64,
+) -> Result<crate::Maze<crate::SquareGrid>, Box<dyn std::error::Error>> {
+    use crate::{Maze, Seed, SquareGrid, Wilson};
+
+    let grid = SquareGrid::new(width, height)?;
+    let mut maze = Maze::generate(grid, &Wilson, Seed::new(seed))?;
+    let mut rng = Rng::new(Seed::new(seed + 1000));
+    for (a, b) in grid.edges() {
+        if rng.flip() && rng.flip() {
+            maze.open(a, b)?;
+        }
+    }
+    Ok(maze)
+}
+
+pub fn check_solver_contract<S: crate::Solver<crate::SquareGrid>>(
+    solver: &S,
+) -> Result<(), Box<dyn std::error::Error>> {
+    use crate::{Maze, SquareGrid};
+
+    for seed in 0..40 {
+        let maze = loopy(12, 9, seed)?;
+        for (from, to) in [(0, 107), (5, 60), (30, 30), (100, 3), (53, 54)] {
+            let (from, to) = (CellId::new(from), CellId::new(to));
+            let solution = solver.solve(&maze, from, to);
+            let path = solution.path().ok_or("a maze with loops is connected")?;
+            let distance = reference_distances(&maze, from)[to.index()];
+            let what = format!("seed {seed}, {} to {}", from.index(), to.index());
+            assert_eq!(path.first(), Some(&from), "{what}");
+            assert_eq!(path.last(), Some(&to), "{what}");
+            assert!(
+                path.windows(2).all(|pair| maze.is_open(pair[0], pair[1])),
+                "{what}"
+            );
+            assert_eq!(
+                u32::try_from(path.len())?,
+                distance + 1,
+                "{what}: not the shortest"
+            );
+            let visited = solution.visited();
+            assert_eq!(visited.first(), Some(&from), "{what}");
+            assert!(path.iter().all(|cell| visited.contains(cell)), "{what}");
+            let mut sorted: Vec<_> = visited.iter().map(|cell| cell.index()).collect();
+            sorted.sort_unstable();
+            sorted.dedup();
+            assert_eq!(sorted.len(), visited.len(), "{what}: visited twice");
+        }
+    }
+
+    let closed = Maze::new(SquareGrid::new(3, 3)?);
+    let apart = solver.solve(&closed, CellId::new(0), CellId::new(8));
+    assert_eq!(apart.path(), None);
+    let outside = solver.solve(&closed, CellId::new(0), CellId::new(9));
+    assert_eq!(outside.path(), None);
+    let outside = solver.solve(&closed, CellId::new(9), CellId::new(0));
+    assert_eq!(outside.path(), None);
+    Ok(())
+}

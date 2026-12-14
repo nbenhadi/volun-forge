@@ -40,8 +40,8 @@ impl<G: Grid> Generator<G> for DepthFirst {
 
 struct Breadth;
 
-impl Solver for Breadth {
-    fn solve<G: Grid>(&self, maze: &Maze<G>, from: CellId, to: CellId) -> Solution {
+impl<G: Grid> Solver<G> for Breadth {
+    fn solve(&self, maze: &Maze<G>, from: CellId, to: CellId) -> Solution {
         let grid = maze.grid();
         if !grid.contains(from) || !grid.contains(to) {
             return Solution::new(Vec::new(), None);
