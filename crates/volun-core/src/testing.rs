@@ -139,3 +139,37 @@ impl DeadEnds {
         f64::from(dead) / f64::from(cells)
     }
 }
+
+/// The most passages in a straight line that are closed, one after the other.
+pub fn longest_straight_wall(maze: &crate::Maze<crate::SquareGrid>) -> u32 {
+    let grid = maze.grid();
+    let (width, height) = (grid.width(), grid.height());
+    let closed = |a: (u32, u32), b: (u32, u32)| match (grid.cell(a.0, a.1), grid.cell(b.0, b.1)) {
+        (Some(a), Some(b)) => !maze.is_open(a, b),
+        _ => false,
+    };
+    let mut longest = 0;
+    for column in 1..width {
+        let mut run = 0;
+        for row in 0..height {
+            run = if closed((column - 1, row), (column, row)) {
+                run + 1
+            } else {
+                0
+            };
+            longest = longest.max(run);
+        }
+    }
+    for row in 1..height {
+        let mut run = 0;
+        for column in 0..width {
+            run = if closed((column, row - 1), (column, row)) {
+                run + 1
+            } else {
+                0
+            };
+            longest = longest.max(run);
+        }
+    }
+    longest
+}
