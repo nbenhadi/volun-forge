@@ -22,6 +22,18 @@ impl<G: Grid> Generator<G> for Shuffled {
     }
 }
 
+pub struct OpenAll;
+
+impl<G: Grid> Generator<G> for OpenAll {
+    fn steps(&self, _grid: &G, _rng: Rng) -> impl Iterator<Item = Step> {
+        std::iter::empty()
+    }
+
+    fn starts_open(&self) -> bool {
+        true
+    }
+}
+
 pub struct Coin;
 
 impl<G: Grid> Generator<G> for Coin {
@@ -63,7 +75,7 @@ pub fn check_contract<A: Generator<crate::SquareGrid>>(
             "{width}x{height} changes"
         );
 
-        let mut by_steps = Maze::new(grid);
+        let mut by_steps = Maze::initial(grid, generator)?;
         for step in generator.steps(&grid, Rng::new(seed)) {
             by_steps.apply(step)?;
         }
