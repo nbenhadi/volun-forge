@@ -1,0 +1,12 @@
+[package]
+name = "volun-core"
+version = "0.0.0"
+description = "Mazes, grids, generators, solvers and metrics."
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
