@@ -2,6 +2,7 @@
 
 mod builder;
 mod cell;
+mod cell_set;
 mod generator;
 mod generators;
 mod grid;
@@ -15,7 +16,7 @@ mod testing;
 pub use builder::{MazeBuilder, NotSet};
 pub use cell::CellId;
 pub use generator::{Generator, Step};
-pub use generators::{BinaryTree, Sidewinder};
+pub use generators::{BinaryTree, DepthFirst, Sidewinder, Wilson};
 pub use grid::Grid;
 pub use maze::{Maze, MazeError, Walk};
 pub use rng::{Rng, Seed};
