@@ -9,6 +9,8 @@ pub trait Grid {
 
     /// Returns the cells that touch `cell`, in a stable order.
     ///
+    /// A cell has at most eight neighbors.
+    ///
     /// A cell that is not in the grid has no neighbors.
     fn neighbors(&self, cell: CellId) -> impl Iterator<Item = CellId>;
 
