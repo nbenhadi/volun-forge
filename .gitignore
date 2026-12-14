@@ -1,24 +1,27 @@
-# Emscripten SDK
-emsdk/
+# rust
+target/
+Cargo.lock.bak
 
-# Compiled output
-/bin/
+# wasm
+pkg/
 
-# C++ artifacts
-*.o
-*.a
-*.out
-
-# Editor
-.vscode/
-.idea/
-*.swp
-*.swo
-*~
-
-# OS
-.DS_Store
-Thumbs.db
-
-# Node
+# node
 node_modules/
+dist/
+
+# env
+.env
+.env.local
+!.env.example
+
+# logs
+*.log
+
+# benchmarks and coverage
+criterion/
+coverage/
+
+# editors and system
+.DS_Store
+.idea/
+.vscode/

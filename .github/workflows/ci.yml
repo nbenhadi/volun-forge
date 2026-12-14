@@ -1,0 +1,79 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main, dev]
+    types: [opened, synchronize, reopened, labeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    if: >-
+      github.event_name != 'pull_request' ||
+      github.base_ref != 'dev' ||
+      (contains(github.event.pull_request.labels.*.name, 'queue: active') &&
+      (github.event.action != 'labeled' || github.event.label.name == 'queue: active'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CARGO_TERM_COLOR: always
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install the Rust toolchain
+        if: hashFiles('Cargo.toml') != ''
+        run: |
+          rustup toolchain install stable --profile minimal --component rustfmt,clippy
+          rustup default stable
+
+      - name: Cache the build
+        if: hashFiles('Cargo.toml') != ''
+        uses: Swatinem/rust-cache@v2
+
+      - name: Format
+        if: hashFiles('Cargo.toml') != ''
+        run: cargo fmt --all --check
+
+      - name: Lint
+        if: hashFiles('Cargo.toml') != ''
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Test
+        if: hashFiles('Cargo.toml') != ''
+        run: cargo test --workspace
+
+      - name: Documentation
+        if: hashFiles('Cargo.toml') != ''
+        env:
+          RUSTDOCFLAGS: -D warnings
+        run: cargo doc --workspace --no-deps
+
+  branch-name:
+    if: github.event_name == 'pull_request' && github.event.action != 'labeled'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check branch name convention
+        env:
+          BRANCH: ${{ github.head_ref }}
+        run: |
+          if echo "$BRANCH" | grep -qE '^(main|dev)$'; then
+            echo "Branch '$BRANCH' is a protected integration branch, skipping check."
+            exit 0
+          fi
+          if echo "$BRANCH" | grep -qE '^dependabot/'; then
+            echo "Branch '$BRANCH' is a dependabot branch, skipping check."
+            exit 0
+          fi
+          if ! echo "$BRANCH" | grep -qE '^(feat|fix|hotfix|chore|docs|release)/.+'; then
+            echo "Branch '$BRANCH' must follow: feat/ fix/ hotfix/ chore/ docs/ release/"
+            exit 1
+          fi
