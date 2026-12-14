@@ -1,5 +1,6 @@
 //! Mazes, grids, generators, solvers and metrics.
 
+mod builder;
 mod cell;
 mod generator;
 mod grid;
@@ -7,7 +8,10 @@ mod maze;
 mod rng;
 mod solver;
 mod square_grid;
+#[cfg(test)]
+mod testing;
 
+pub use builder::{MazeBuilder, NotSet};
 pub use cell::CellId;
 pub use generator::{Generator, Step};
 pub use grid::Grid;
