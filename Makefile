@@ -6,21 +6,21 @@ help: ## list the commands
 
 check: ## format, lint, tests and docs, the same as the CI
 	cargo fmt --all --check
-	cargo clippy --workspace --all-targets -- -D warnings
-	cargo test --workspace
-	RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps
+	cargo clippy --locked --workspace --all-targets -- -D warnings
+	cargo test --locked --workspace
+	RUSTDOCFLAGS="-D warnings" cargo doc --locked --workspace --no-deps
 
 fmt: ## format the code
 	cargo fmt --all
 
 lint: ## run clippy
-	cargo clippy --workspace --all-targets -- -D warnings
+	cargo clippy --locked --workspace --all-targets -- -D warnings
 
 test: ## run the tests
-	cargo test --workspace
+	cargo test --locked --workspace
 
 doc: ## build the documentation
-	RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --open
+	RUSTDOCFLAGS="-D warnings" cargo doc --locked --workspace --no-deps --open
 
 clean: ## remove the build output
 	cargo clean
