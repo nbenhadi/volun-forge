@@ -1,10 +1,12 @@
 mod binary_tree;
 mod depth_first;
+mod kruskal;
 mod sidewinder;
 mod wilson;
 
 pub use binary_tree::BinaryTree;
 pub use depth_first::DepthFirst;
+pub use kruskal::Kruskal;
 pub use sidewinder::Sidewinder;
 pub use wilson::Wilson;
 

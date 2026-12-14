@@ -46,6 +46,19 @@ pub trait Grid {
         }
         reached == count
     }
+
+    /// Returns every pair of cells that touch, once, with the smaller cell
+    /// first.
+    ///
+    /// The pairs go by the first cell and then by the order of its neighbors.
+    fn edges(&self) -> impl Iterator<Item = (CellId, CellId)> {
+        let count = u32::try_from(self.cell_count()).unwrap_or(0);
+        (0..count).map(CellId::new).flat_map(move |first| {
+            self.neighbors(first)
+                .filter(move |other| *other > first)
+                .map(move |other| (first, other))
+        })
+    }
 }
 
 #[cfg(test)]
@@ -68,6 +81,35 @@ mod tests {
     #[test]
     fn two_separate_pairs_are_not_connected() {
         assert!(!Islands.is_connected());
+    }
+
+    #[test]
+    fn the_edges_of_a_square_grid_go_by_cell_and_neighbor() -> Result<(), crate::GridError> {
+        let edges: Vec<_> = SquareGrid::new(2, 2)?
+            .edges()
+            .map(|(a, b)| (a.index(), b.index()))
+            .collect();
+        assert_eq!(edges, [(0, 1), (0, 2), (1, 3), (2, 3)]);
+        Ok(())
+    }
+
+    #[test]
+    fn counts_every_edge_once() -> Result<(), crate::GridError> {
+        assert_eq!(SquareGrid::new(3, 2)?.edges().count(), 7);
+        assert_eq!(SquareGrid::new(30, 20)?.edges().count(), 30 * 19 + 20 * 29);
+        assert_eq!(Ring(5).edges().count(), 5);
+        assert_eq!(Islands.edges().count(), 2);
+        Ok(())
+    }
+
+    #[test]
+    fn the_smaller_cell_comes_first() {
+        assert!(Ring(7).edges().all(|(a, b)| a < b));
+    }
+
+    #[test]
+    fn a_grid_with_no_cells_has_no_edges() {
+        assert_eq!(Ring(0).edges().count(), 0);
     }
 
     #[test]
