@@ -39,8 +39,8 @@ impl Solution {
 ///
 /// struct Chain;
 ///
-/// impl Generator for Chain {
-///     fn steps<G: Grid>(&self, grid: &G, _rng: Rng) -> impl Iterator<Item = Step> {
+/// impl<G: Grid> Generator<G> for Chain {
+///     fn steps(&self, grid: &G, _rng: Rng) -> impl Iterator<Item = Step> {
 ///         let cells = u32::try_from(grid.cell_count()).unwrap_or(0);
 ///         (1..cells)
 ///             .map(|next| Step::Open(CellId::new(next - 1), CellId::new(next)))
