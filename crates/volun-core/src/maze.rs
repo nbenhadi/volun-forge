@@ -9,12 +9,18 @@ pub enum MazeError {
     /// The two cells do not touch, or one of them is not in the grid.
     #[error("the cells do not touch")]
     NotNeighbors,
+    /// The cell is not in the grid.
+    #[error("the cell is not in the grid")]
+    OutsideGrid,
 }
 
 /// A maze: a grid and the passages that are open between its cells.
 ///
 /// Every wall is closed when the maze is made. A passage joins two cells that
 /// touch, and it is open from both sides at once.
+///
+/// A maze also has an entry and an exit. They are the first and the last cell
+/// until they are changed.
 ///
 /// ```
 /// use volun_core::{Maze, SquareGrid};
@@ -30,6 +36,8 @@ pub enum MazeError {
 pub struct Maze<G: Grid> {
     grid: G,
     passages: Vec<u8>,
+    entry: CellId,
+    exit: CellId,
 }
 
 impl<G: Grid> Maze<G> {
@@ -37,7 +45,13 @@ impl<G: Grid> Maze<G> {
     #[must_use]
     pub fn new(grid: G) -> Self {
         let passages = vec![0; grid.cell_count()];
-        Self { grid, passages }
+        let last = u32::try_from(grid.cell_count().saturating_sub(1)).unwrap_or(0);
+        Self {
+            grid,
+            passages,
+            entry: CellId::new(0),
+            exit: CellId::new(last),
+        }
     }
 
     /// Makes a maze in `grid` with a generator, from the first step to the last.
@@ -48,7 +62,7 @@ impl<G: Grid> Maze<G> {
     /// between cells that do not touch.
     pub fn generate<A: Generator>(grid: G, generator: &A, seed: Seed) -> Result<Self, MazeError> {
         let mut maze = Self::new(grid);
-        let Self { grid, passages } = &mut maze;
+        let Self { grid, passages, .. } = &mut maze;
         for step in generator.steps(&*grid, Rng::new(seed)) {
             Self::change(grid, passages, step)?;
         }
@@ -68,6 +82,38 @@ impl<G: Grid> Maze<G> {
     #[must_use]
     pub const fn grid(&self) -> &G {
         &self.grid
+    }
+
+    /// Returns the cell where a path begins.
+    #[must_use]
+    pub const fn entry(&self) -> CellId {
+        self.entry
+    }
+
+    /// Returns the cell where a path ends.
+    #[must_use]
+    pub const fn exit(&self) -> CellId {
+        self.exit
+    }
+
+    /// Changes the entry.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`MazeError::OutsideGrid`] when the cell is not in the grid.
+    pub fn set_entry(&mut self, cell: CellId) -> Result<(), MazeError> {
+        self.entry = self.inside(cell)?;
+        Ok(())
+    }
+
+    /// Changes the exit.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`MazeError::OutsideGrid`] when the cell is not in the grid.
+    pub fn set_exit(&mut self, cell: CellId) -> Result<(), MazeError> {
+        self.exit = self.inside(cell)?;
+        Ok(())
     }
 
     /// Opens the passage between two cells that touch.
@@ -142,6 +188,13 @@ impl<G: Grid> Maze<G> {
     pub fn is_perfect(&self) -> bool {
         let cells = self.grid.cell_count();
         cells > 0 && self.passage_count() + 1 == cells && self.walk(CellId::new(0)).count() == cells
+    }
+
+    fn inside(&self, cell: CellId) -> Result<CellId, MazeError> {
+        self.grid
+            .contains(cell)
+            .then_some(cell)
+            .ok_or(MazeError::OutsideGrid)
     }
 
     fn change(grid: &G, passages: &mut [u8], step: Step) -> Result<(), MazeError> {
@@ -364,6 +417,39 @@ mod tests {
             assert_eq!(maze.open(id(a), id(b)), Ok(()));
         }
         assert!(!maze.is_perfect());
+        Ok(())
+    }
+
+    #[test]
+    fn the_entry_and_the_exit_are_the_first_and_the_last_cell() -> Result<(), GridError> {
+        let maze = maze(4, 3)?;
+        assert_eq!(maze.entry(), id(0));
+        assert_eq!(maze.exit(), id(11));
+        Ok(())
+    }
+
+    #[test]
+    fn a_maze_of_one_cell_has_the_same_entry_and_exit() -> Result<(), GridError> {
+        let maze = maze(1, 1)?;
+        assert_eq!((maze.entry(), maze.exit()), (id(0), id(0)));
+        Ok(())
+    }
+
+    #[test]
+    fn changes_the_entry_and_the_exit() -> Result<(), GridError> {
+        let mut maze = maze(4, 3)?;
+        assert_eq!(maze.set_entry(id(5)), Ok(()));
+        assert_eq!(maze.set_exit(id(6)), Ok(()));
+        assert_eq!((maze.entry(), maze.exit()), (id(5), id(6)));
+        Ok(())
+    }
+
+    #[test]
+    fn the_entry_and_the_exit_must_be_in_the_grid() -> Result<(), GridError> {
+        let mut maze = maze(4, 3)?;
+        assert_eq!(maze.set_entry(id(12)), Err(MazeError::OutsideGrid));
+        assert_eq!(maze.set_exit(id(12)), Err(MazeError::OutsideGrid));
+        assert_eq!((maze.entry(), maze.exit()), (id(0), id(11)));
         Ok(())
     }
 
