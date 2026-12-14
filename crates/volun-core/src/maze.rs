@@ -1,0 +1,350 @@
+use std::collections::VecDeque;
+
+use crate::{CellId, Grid};
+
+/// The error of changing a passage.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+#[non_exhaustive]
+pub enum MazeError {
+    /// The two cells do not touch, or one of them is not in the grid.
+    #[error("the cells do not touch")]
+    NotNeighbors,
+}
+
+/// A maze: a grid and the passages that are open between its cells.
+///
+/// Every wall is closed when the maze is made. A passage joins two cells that
+/// touch, and it is open from both sides at once.
+///
+/// ```
+/// use volun_core::{Maze, SquareGrid};
+///
+/// let mut maze = Maze::new(SquareGrid::new(3, 3)?);
+/// let (a, b) = (maze.grid().cell(0, 0), maze.grid().cell(1, 0));
+/// let (a, b) = (a.ok_or("in the grid")?, b.ok_or("in the grid")?);
+/// maze.open(a, b)?;
+/// assert!(maze.is_open(b, a));
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Maze<G: Grid> {
+    grid: G,
+    passages: Vec<u8>,
+}
+
+impl<G: Grid> Maze<G> {
+    /// Creates a maze with every wall closed.
+    #[must_use]
+    pub fn new(grid: G) -> Self {
+        let passages = vec![0; grid.cell_count()];
+        Self { grid, passages }
+    }
+
+    /// Returns the grid of the maze.
+    #[must_use]
+    pub const fn grid(&self) -> &G {
+        &self.grid
+    }
+
+    /// Opens the passage between two cells that touch.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`MazeError::NotNeighbors`] when the cells do not touch.
+    pub fn open(&mut self, a: CellId, b: CellId) -> Result<(), MazeError> {
+        let (from, back) = self.bits(a, b)?;
+        self.passages[a.index()] |= from;
+        self.passages[b.index()] |= back;
+        Ok(())
+    }
+
+    /// Closes the passage between two cells that touch.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`MazeError::NotNeighbors`] when the cells do not touch.
+    pub fn close(&mut self, a: CellId, b: CellId) -> Result<(), MazeError> {
+        let (from, back) = self.bits(a, b)?;
+        self.passages[a.index()] &= !from;
+        self.passages[b.index()] &= !back;
+        Ok(())
+    }
+
+    /// Returns whether the passage between two cells is open.
+    ///
+    /// Two cells that do not touch have no passage.
+    #[must_use]
+    pub fn is_open(&self, a: CellId, b: CellId) -> bool {
+        self.bits(a, b)
+            .is_ok_and(|(from, _)| self.passages[a.index()] & from != 0)
+    }
+
+    /// Returns the cells that can be reached from `cell` in one step.
+    pub fn passages(&self, cell: CellId) -> impl Iterator<Item = CellId> {
+        let open = self.passages.get(cell.index()).copied().unwrap_or(0);
+        self.grid
+            .neighbors(cell)
+            .enumerate()
+            .filter(move |(slot, _)| slot_bit(*slot).is_some_and(|bit| open & bit != 0))
+            .map(|(_, neighbor)| neighbor)
+    }
+
+    /// Returns the number of open passages.
+    #[must_use]
+    pub fn passage_count(&self) -> usize {
+        let sides: usize = self
+            .passages
+            .iter()
+            .map(|open| open.count_ones() as usize)
+            .sum();
+        sides / 2
+    }
+
+    /// Walks over the cells that can be reached from `start`, nearest first.
+    ///
+    /// The walk begins with `start`. A cell outside the grid has no walk.
+    #[must_use]
+    pub fn walk(&self, start: CellId) -> Walk<'_, G> {
+        let mut seen = vec![false; self.grid.cell_count()];
+        let mut queue = VecDeque::new();
+        if self.grid.contains(start) {
+            seen[start.index()] = true;
+            queue.push_back(start);
+        }
+        Walk {
+            maze: self,
+            seen,
+            queue,
+        }
+    }
+
+    /// Returns whether there is exactly one path between any two cells.
+    ///
+    /// That is a spanning tree: every cell is reachable and there are no loops.
+    #[must_use]
+    pub fn is_perfect(&self) -> bool {
+        let cells = self.grid.cell_count();
+        cells > 0 && self.passage_count() + 1 == cells && self.walk(CellId::new(0)).count() == cells
+    }
+
+    fn bits(&self, a: CellId, b: CellId) -> Result<(u8, u8), MazeError> {
+        let from = self.bit(a, b).ok_or(MazeError::NotNeighbors)?;
+        let back = self.bit(b, a).ok_or(MazeError::NotNeighbors)?;
+        Ok((from, back))
+    }
+
+    fn bit(&self, cell: CellId, neighbor: CellId) -> Option<u8> {
+        let slot = self
+            .grid
+            .neighbors(cell)
+            .position(|next| next == neighbor)?;
+        slot_bit(slot)
+    }
+}
+
+fn slot_bit(slot: usize) -> Option<u8> {
+    1u8.checked_shl(u32::try_from(slot).ok()?)
+}
+
+/// The cells reached by [`Maze::walk`], nearest first.
+#[derive(Debug)]
+pub struct Walk<'a, G: Grid> {
+    maze: &'a Maze<G>,
+    seen: Vec<bool>,
+    queue: VecDeque<CellId>,
+}
+
+impl<G: Grid> Iterator for Walk<'_, G> {
+    type Item = CellId;
+
+    fn next(&mut self) -> Option<CellId> {
+        let cell = self.queue.pop_front()?;
+        for next in self.maze.passages(cell) {
+            if !self.seen[next.index()] {
+                self.seen[next.index()] = true;
+                self.queue.push_back(next);
+            }
+        }
+        Some(cell)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{GridError, SquareGrid};
+
+    fn id(index: u32) -> CellId {
+        CellId::new(index)
+    }
+
+    fn maze(width: u32, height: u32) -> Result<Maze<SquareGrid>, GridError> {
+        Ok(Maze::new(SquareGrid::new(width, height)?))
+    }
+
+    fn indexes(cells: impl Iterator<Item = CellId>) -> Vec<usize> {
+        cells.map(CellId::index).collect()
+    }
+
+    struct Line(u32);
+
+    impl Grid for Line {
+        fn cell_count(&self) -> usize {
+            self.0 as usize
+        }
+
+        fn neighbors(&self, cell: CellId) -> impl Iterator<Item = CellId> {
+            let index = u32::try_from(cell.index()).unwrap_or(u32::MAX);
+            let count = self.0;
+            [index.checked_sub(1), index.checked_add(1)]
+                .into_iter()
+                .flatten()
+                .filter(move |next| *next < count && index < count)
+                .map(CellId::new)
+        }
+    }
+
+    #[test]
+    fn starts_with_every_wall_closed() -> Result<(), GridError> {
+        let maze = maze(3, 3)?;
+        assert_eq!(maze.passage_count(), 0);
+        assert!(!maze.is_open(id(0), id(1)));
+        assert_eq!(maze.passages(id(4)).count(), 0);
+        Ok(())
+    }
+
+    #[test]
+    fn a_passage_is_open_from_both_sides() -> Result<(), GridError> {
+        let mut maze = maze(3, 3)?;
+        assert_eq!(maze.open(id(0), id(1)), Ok(()));
+        assert!(maze.is_open(id(0), id(1)));
+        assert!(maze.is_open(id(1), id(0)));
+        assert_eq!(maze.passage_count(), 1);
+        Ok(())
+    }
+
+    #[test]
+    fn opening_a_passage_twice_changes_nothing() -> Result<(), GridError> {
+        let mut maze = maze(3, 3)?;
+        assert_eq!(maze.open(id(0), id(1)), Ok(()));
+        assert_eq!(maze.open(id(1), id(0)), Ok(()));
+        assert_eq!(maze.passage_count(), 1);
+        Ok(())
+    }
+
+    #[test]
+    fn closing_a_passage_closes_both_sides() -> Result<(), GridError> {
+        let mut maze = maze(3, 3)?;
+        assert_eq!(maze.open(id(0), id(1)), Ok(()));
+        assert_eq!(maze.close(id(1), id(0)), Ok(()));
+        assert!(!maze.is_open(id(0), id(1)));
+        assert!(!maze.is_open(id(1), id(0)));
+        assert_eq!(maze.passage_count(), 0);
+        Ok(())
+    }
+
+    #[test]
+    fn cells_that_do_not_touch_cannot_be_joined() -> Result<(), GridError> {
+        let mut maze = maze(3, 3)?;
+        assert_eq!(maze.open(id(0), id(4)), Err(MazeError::NotNeighbors));
+        assert_eq!(maze.open(id(0), id(2)), Err(MazeError::NotNeighbors));
+        assert_eq!(maze.open(id(0), id(0)), Err(MazeError::NotNeighbors));
+        assert_eq!(maze.close(id(0), id(4)), Err(MazeError::NotNeighbors));
+        assert!(!maze.is_open(id(0), id(4)));
+        Ok(())
+    }
+
+    #[test]
+    fn cells_outside_the_grid_cannot_be_joined() -> Result<(), GridError> {
+        let mut maze = maze(3, 3)?;
+        assert_eq!(maze.open(id(8), id(9)), Err(MazeError::NotNeighbors));
+        assert_eq!(maze.open(id(9), id(8)), Err(MazeError::NotNeighbors));
+        assert!(!maze.is_open(id(9), id(8)));
+        Ok(())
+    }
+
+    #[test]
+    fn lists_the_open_passages_of_a_cell_in_grid_order() -> Result<(), GridError> {
+        let mut maze = maze(3, 3)?;
+        for other in [3, 5, 1] {
+            assert_eq!(maze.open(id(4), id(other)), Ok(()));
+        }
+        assert_eq!(indexes(maze.passages(id(4))), [1, 5, 3]);
+        assert_eq!(indexes(maze.passages(id(1))), [4]);
+        Ok(())
+    }
+
+    #[test]
+    fn walks_only_over_the_cells_that_can_be_reached() -> Result<(), GridError> {
+        let mut maze = maze(3, 3)?;
+        for (a, b) in [(0, 1), (1, 2), (1, 4)] {
+            assert_eq!(maze.open(id(a), id(b)), Ok(()));
+        }
+        assert_eq!(indexes(maze.walk(id(0))), [0, 1, 2, 4]);
+        assert_eq!(indexes(maze.walk(id(8))), [8]);
+        Ok(())
+    }
+
+    #[test]
+    fn walks_nearest_cells_first_and_visits_each_cell_once() -> Result<(), GridError> {
+        let mut maze = maze(2, 2)?;
+        for (a, b) in [(0, 1), (1, 3), (3, 2), (2, 0)] {
+            assert_eq!(maze.open(id(a), id(b)), Ok(()));
+        }
+        assert_eq!(indexes(maze.walk(id(0))), [0, 1, 2, 3]);
+        Ok(())
+    }
+
+    #[test]
+    fn a_walk_from_outside_the_grid_is_empty() -> Result<(), GridError> {
+        assert_eq!(maze(3, 3)?.walk(id(9)).count(), 0);
+        Ok(())
+    }
+
+    #[test]
+    fn a_maze_of_one_cell_is_perfect() -> Result<(), GridError> {
+        assert!(maze(1, 1)?.is_perfect());
+        Ok(())
+    }
+
+    #[test]
+    fn a_tree_of_passages_is_perfect() -> Result<(), GridError> {
+        let mut maze = maze(2, 2)?;
+        for (a, b) in [(0, 1), (1, 3), (3, 2)] {
+            assert_eq!(maze.open(id(a), id(b)), Ok(()));
+        }
+        assert!(maze.is_perfect());
+        Ok(())
+    }
+
+    #[test]
+    fn a_loop_is_not_perfect() -> Result<(), GridError> {
+        let mut maze = maze(2, 2)?;
+        for (a, b) in [(0, 1), (1, 3), (3, 2), (2, 0)] {
+            assert_eq!(maze.open(id(a), id(b)), Ok(()));
+        }
+        assert!(!maze.is_perfect());
+        Ok(())
+    }
+
+    #[test]
+    fn a_maze_with_a_cell_that_cannot_be_reached_is_not_perfect() -> Result<(), GridError> {
+        let mut maze = maze(2, 2)?;
+        for (a, b) in [(0, 1), (1, 3)] {
+            assert_eq!(maze.open(id(a), id(b)), Ok(()));
+        }
+        assert!(!maze.is_perfect());
+        Ok(())
+    }
+
+    #[test]
+    fn works_with_any_grid() {
+        let mut maze = Maze::new(Line(4));
+        assert_eq!(maze.open(id(0), id(1)), Ok(()));
+        assert_eq!(maze.open(id(1), id(2)), Ok(()));
+        assert_eq!(maze.open(id(2), id(3)), Ok(()));
+        assert_eq!(maze.open(id(0), id(2)), Err(MazeError::NotNeighbors));
+        assert!(maze.is_perfect());
+        assert_eq!(indexes(maze.walk(id(3))), [3, 2, 1, 0]);
+    }
+}
