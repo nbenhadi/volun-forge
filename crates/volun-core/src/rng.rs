@@ -58,6 +58,11 @@ impl Rng {
         mixed ^ (mixed >> 31)
     }
 
+    /// Returns `true` or `false`, each with the same chance.
+    pub fn flip(&mut self) -> bool {
+        self.next_u64() >> 63 == 1
+    }
+
     /// Returns a number from 0 up to, but not including, `len`.
     ///
     /// Every number has the same chance. It returns `None` when `len` is zero.
@@ -154,6 +159,13 @@ mod tests {
         first.next_u64();
         let mut copy = first.clone();
         assert_eq!(first.next_u64(), copy.next_u64());
+    }
+
+    #[test]
+    fn flips_with_the_reference_bits() {
+        let mut rng = rng(0);
+        let flips: Vec<_> = (0..4).map(|_| rng.flip()).collect();
+        assert_eq!(flips, [true, false, false, true]);
     }
 
     #[test]
