@@ -1,7 +1,7 @@
 use std::collections::VecDeque;
 
 use crate::cell_set::CellSet;
-use crate::{CellId, Generator, Grid, Rng, Seed, Step};
+use crate::{CellId, Generator, Grid, Rng, Seed, Solution, Solver, Step};
 
 /// The error of changing a passage.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
@@ -184,6 +184,12 @@ impl<G: Grid> Maze<G> {
             .map(|open| open.count_ones() as usize)
             .sum();
         sides / 2
+    }
+
+    /// Looks for a path between two cells with a solver.
+    #[must_use]
+    pub fn solve<S: Solver<G>>(&self, solver: &S, from: CellId, to: CellId) -> Solution {
+        solver.solve(self, from, to)
     }
 
     /// Walks over the cells that can be reached from `start`, nearest first.

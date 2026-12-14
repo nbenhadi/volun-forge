@@ -34,6 +34,11 @@ impl Solution {
 /// The solution keeps the cells the solver visited as well as the path, so a
 /// caller can show how the search went.
 ///
+/// The grid is a parameter of the trait, as it is in [`Generator`](crate::Generator).
+/// A solver that works with any grid is written for every `G`, and one that
+/// needs the coordinates of a square grid is written for
+/// [`SquareGrid`](crate::SquareGrid) alone.
+///
 /// ```
 /// use volun_core::{CellId, Generator, Grid, Maze, Rng, Seed, Solution, Solver, SquareGrid, Step};
 ///
@@ -50,8 +55,8 @@ impl Solution {
 /// /// Right for a corridor, where the visited cells are the path.
 /// struct Corridor;
 ///
-/// impl Solver for Corridor {
-///     fn solve<G: Grid>(&self, maze: &Maze<G>, from: CellId, to: CellId) -> Solution {
+/// impl<G: Grid> Solver<G> for Corridor {
+///     fn solve(&self, maze: &Maze<G>, from: CellId, to: CellId) -> Solution {
 ///         let mut visited = Vec::new();
 ///         for cell in maze.walk(from) {
 ///             visited.push(cell);
@@ -64,16 +69,16 @@ impl Solution {
 /// }
 ///
 /// let maze = Maze::generate(SquareGrid::new(4, 1)?, &Chain, Seed::new(1))?;
-/// let solution = Corridor.solve(&maze, CellId::new(0), CellId::new(3));
+/// let solution = maze.solve(&Corridor, CellId::new(0), CellId::new(3));
 /// assert_eq!(solution.path().map(<[CellId]>::len), Some(4));
 /// # Ok::<(), Box<dyn std::error::Error>>(())
 /// ```
-pub trait Solver {
+pub trait Solver<G: Grid> {
     /// Looks for a path from `from` to `to`.
     ///
     /// The path has no value when the cells are not joined, or when one of
     /// them is not in the grid.
-    fn solve<G: Grid>(&self, maze: &Maze<G>, from: CellId, to: CellId) -> Solution;
+    fn solve(&self, maze: &Maze<G>, from: CellId, to: CellId) -> Solution;
 }
 
 #[cfg(test)]
