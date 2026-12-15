@@ -69,7 +69,7 @@ fn every_algorithm_gives_the_same_maze_on_every_platform() -> Result<(), Box<dyn
 
 #[test]
 fn every_algorithm_is_in_the_table_with_and_without_a_braid() {
-    for algorithm in Algorithm::ALL {
+    for &algorithm in Algorithm::ALL {
         for braid in [0, 35] {
             let rows = EXPECTED
                 .iter()

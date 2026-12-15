@@ -18,7 +18,8 @@ use super::at;
 /// one for the gap, and one more flip when it is square.
 ///
 /// ```
-/// use volun_core::{Maze, RecursiveDivision, SquareGrid};
+/// use volun_core::{Maze, SquareGrid};
+/// use volun_core::generators::RecursiveDivision;
 ///
 /// let maze = Maze::builder(SquareGrid::new(10, 10)?)
 ///     .generator(RecursiveDivision)

@@ -13,7 +13,8 @@ use crate::{CellId, Generator, Grid, Rng, Step};
 /// shuffle them.
 ///
 /// ```
-/// use volun_core::{Kruskal, Maze, SquareGrid};
+/// use volun_core::{Maze, SquareGrid};
+/// use volun_core::generators::Kruskal;
 ///
 /// let maze = Maze::builder(SquareGrid::new(10, 10)?)
 ///     .generator(Kruskal)

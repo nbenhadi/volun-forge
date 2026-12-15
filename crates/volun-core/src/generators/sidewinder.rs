@@ -14,7 +14,8 @@ use super::at;
 /// a run ends, it takes one more number to pick the cell that goes north.
 ///
 /// ```
-/// use volun_core::{Maze, Sidewinder, SquareGrid};
+/// use volun_core::{Maze, SquareGrid};
+/// use volun_core::generators::Sidewinder;
 ///
 /// let maze = Maze::builder(SquareGrid::new(10, 10)?)
 ///     .generator(Sidewinder)

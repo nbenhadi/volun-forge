@@ -13,7 +13,8 @@ use super::at;
 /// flip of the generator to pick one of them. The other cells take none.
 ///
 /// ```
-/// use volun_core::{BinaryTree, Maze, SquareGrid};
+/// use volun_core::{Maze, SquareGrid};
+/// use volun_core::generators::BinaryTree;
 ///
 /// let maze = Maze::builder(SquareGrid::new(10, 10)?)
 ///     .generator(BinaryTree)

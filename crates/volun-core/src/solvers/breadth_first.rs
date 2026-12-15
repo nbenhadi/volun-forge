@@ -13,20 +13,22 @@ use super::{trace, trivial};
 /// grid.
 ///
 /// ```
-/// use volun_core::{Bfs, DepthFirst, Maze, SquareGrid};
+/// use volun_core::{Maze, SquareGrid};
+/// use volun_core::solvers::BreadthFirst;
+/// use volun_core::generators::DepthFirst;
 ///
 /// let maze = Maze::builder(SquareGrid::new(10, 10)?)
 ///     .generator(DepthFirst)
 ///     .seed(1)
 ///     .build()?;
-/// let solution = maze.solve(&Bfs, maze.entry(), maze.exit());
+/// let solution = maze.solve(&BreadthFirst, maze.entry(), maze.exit());
 /// assert!(solution.path().is_some());
 /// # Ok::<(), Box<dyn std::error::Error>>(())
 /// ```
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct Bfs;
+pub struct BreadthFirst;
 
-impl<G: Grid> Solver<G> for Bfs {
+impl<G: Grid> Solver<G> for BreadthFirst {
     fn solve(&self, maze: &Maze<G>, from: CellId, to: CellId) -> Solution {
         if let Some(solution) = trivial(maze, from, to) {
             return solution;
@@ -61,19 +63,19 @@ mod tests {
 
     #[test]
     fn follows_the_contract_of_a_solver() -> Result<(), Box<dyn std::error::Error>> {
-        check_solver_contract(&Bfs)
+        check_solver_contract(&BreadthFirst)
     }
 
     #[test]
     fn gives_the_reference_search() -> Result<(), Box<dyn std::error::Error>> {
         let maze = reference_maze()?;
-        let solution = Bfs.solve(&maze, id(0), id(11));
+        let solution = BreadthFirst.solve(&maze, id(0), id(11));
         assert_eq!(solution.visited(), cells(&[0, 1, 4, 2, 8, 9, 5, 6, 10, 11]));
         assert_eq!(
             solution.path(),
             Some(cells(&[0, 4, 8, 9, 5, 6, 10, 11]).as_slice())
         );
-        let near = Bfs.solve(&maze, id(0), id(2));
+        let near = BreadthFirst.solve(&maze, id(0), id(2));
         assert_eq!(near.visited(), cells(&[0, 1, 4, 2]));
         assert_eq!(near.path(), Some(cells(&[0, 1, 2]).as_slice()));
         Ok(())
@@ -82,7 +84,7 @@ mod tests {
     #[test]
     fn stops_when_it_reaches_the_destination() -> Result<(), Box<dyn std::error::Error>> {
         let maze = reference_maze()?;
-        let solution = Bfs.solve(&maze, id(0), id(2));
+        let solution = BreadthFirst.solve(&maze, id(0), id(2));
         assert_eq!(solution.visited().last(), Some(&id(2)));
         Ok(())
     }
@@ -90,7 +92,7 @@ mod tests {
     #[test]
     fn works_with_a_grid_that_is_not_square() -> Result<(), Box<dyn std::error::Error>> {
         let maze = Maze::initial(Ring(8), &OpenAll)?;
-        let solution = Bfs.solve(&maze, id(0), id(5));
+        let solution = BreadthFirst.solve(&maze, id(0), id(5));
         assert_eq!(solution.path().map(<[CellId]>::len), Some(4));
         Ok(())
     }
@@ -99,8 +101,8 @@ mod tests {
     fn maze_solve_runs_the_solver() -> Result<(), Box<dyn std::error::Error>> {
         let maze = reference_maze()?;
         assert_eq!(
-            maze.solve(&Bfs, id(0), id(11)),
-            Bfs.solve(&maze, id(0), id(11))
+            maze.solve(&BreadthFirst, id(0), id(11)),
+            BreadthFirst.solve(&maze, id(0), id(11))
         );
         Ok(())
     }
@@ -108,7 +110,7 @@ mod tests {
     #[test]
     fn a_cell_is_its_own_path() -> Result<(), GridError> {
         let maze = Maze::new(SquareGrid::new(3, 3)?);
-        let solution = Bfs.solve(&maze, id(4), id(4));
+        let solution = BreadthFirst.solve(&maze, id(4), id(4));
         assert_eq!(solution.path(), Some(cells(&[4]).as_slice()));
         assert_eq!(solution.visited(), cells(&[4]));
         Ok(())

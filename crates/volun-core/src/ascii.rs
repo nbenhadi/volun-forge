@@ -9,7 +9,8 @@ impl Maze<SquareGrid> {
     /// that are shared by two cells are drawn once. It ends with a new line.
     ///
     /// ```
-    /// use volun_core::{DepthFirst, Maze, SquareGrid};
+    /// use volun_core::{Maze, SquareGrid};
+    /// use volun_core::generators::DepthFirst;
     ///
     /// let maze = Maze::builder(SquareGrid::new(4, 3)?)
     ///     .generator(DepthFirst)
@@ -88,9 +89,10 @@ impl Maze<SquareGrid> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::GridError;
+    use crate::solvers::BreadthFirst;
     use crate::testing::OpenAll;
     use crate::testing::reference_maze;
-    use crate::{Bfs, GridError};
 
     fn drawing(lines: &[&str]) -> String {
         format!("{}\n", lines.join("\n"))
@@ -116,7 +118,7 @@ mod tests {
     #[test]
     fn draws_the_entry_the_exit_and_the_path() -> Result<(), Box<dyn std::error::Error>> {
         let maze = reference_maze()?;
-        let solution = maze.solve(&Bfs, maze.entry(), maze.exit());
+        let solution = maze.solve(&BreadthFirst, maze.entry(), maze.exit());
         assert_eq!(
             maze.to_ascii_with(&solution),
             drawing(&[
@@ -136,7 +138,7 @@ mod tests {
     fn marks_the_entry_and_the_exit_when_there_is_no_path() -> Result<(), Box<dyn std::error::Error>>
     {
         let maze = Maze::new(SquareGrid::new(2, 2)?);
-        let solution = maze.solve(&Bfs, maze.entry(), maze.exit());
+        let solution = maze.solve(&BreadthFirst, maze.entry(), maze.exit());
         assert_eq!(solution.path(), None);
         assert_eq!(
             maze.to_ascii_with(&solution),
@@ -186,7 +188,7 @@ mod tests {
     fn draws_a_maze_of_one_cell() -> Result<(), GridError> {
         let maze = Maze::new(SquareGrid::new(1, 1)?);
         assert_eq!(maze.to_ascii(), drawing(&["+---+", "|   |", "+---+"]));
-        let solution = maze.solve(&Bfs, maze.entry(), maze.exit());
+        let solution = maze.solve(&BreadthFirst, maze.entry(), maze.exit());
         assert_eq!(
             maze.to_ascii_with(&solution),
             drawing(&["+---+", "| S |", "+---+"])
@@ -200,7 +202,7 @@ mod tests {
         let mut maze = reference_maze()?;
         maze.set_entry(CellId::new(3))?;
         maze.set_exit(CellId::new(8))?;
-        let solution = maze.solve(&Bfs, maze.entry(), maze.exit());
+        let solution = maze.solve(&BreadthFirst, maze.entry(), maze.exit());
         let text = maze.to_ascii_with(&solution);
         assert_eq!(text.matches('S').count(), 1);
         assert_eq!(text.matches('E').count(), 1);

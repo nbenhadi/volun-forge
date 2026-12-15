@@ -80,6 +80,6 @@ A large goal is an issue with one sub-issue for each stage.
 
 One responsibility per file.
 File names in snake_case. Types in CamelCase. Functions and variables in snake_case. Constants in SCREAMING_SNAKE_CASE.
-Acronyms are words: `Bfs`, not `BFS`.
+Acronyms are words: `Json`, not `JSON`.
 Getters have no `get_` prefix: `maze.width()`.
 Conversions: `as_*` is cheap, `to_*` costs, `into_*` consumes.

@@ -118,7 +118,8 @@ pub fn loopy(
     height: u32,
     seed: u64,
 ) -> Result<crate::Maze<crate::SquareGrid>, Box<dyn std::error::Error>> {
-    use crate::{Maze, Seed, SquareGrid, Wilson};
+    use crate::generators::Wilson;
+    use crate::{Maze, Seed, SquareGrid};
 
     let grid = SquareGrid::new(width, height)?;
     let mut maze = Maze::generate(grid, &Wilson, Seed::new(seed))?;

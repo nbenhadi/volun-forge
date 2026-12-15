@@ -1,6 +1,7 @@
 use std::collections::BTreeMap;
 
-use crate::{CellId, DepthFirst, Generator, Grid, GridError, Maze, Rng, Seed, SquareGrid, Step};
+use crate::generators::DepthFirst;
+use crate::{CellId, Generator, Grid, GridError, Maze, Rng, Seed, SquareGrid, Step};
 
 /// How many times each maze came out, with a key that holds the passages of every cell.
 pub type Counts = BTreeMap<Vec<Vec<usize>>, u32>;

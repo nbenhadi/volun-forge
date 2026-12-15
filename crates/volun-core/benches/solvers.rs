@@ -6,10 +6,9 @@ use std::time::Duration;
 use criterion::{
     BenchmarkGroup, Criterion, criterion_group, criterion_main, measurement::WallTime,
 };
-use volun_core::{
-    AStar, Bfs, BidirectionalBfs, DepthFirst, Maze, NoHeuristic, Percent, Solver, SquareGrid,
-    Wilson,
-};
+use volun_core::generators::{DepthFirst, Wilson};
+use volun_core::solvers::{AStar, BidirectionalBreadthFirst, BreadthFirst, NoHeuristic};
+use volun_core::{Maze, Percent, Solver, SquareGrid};
 
 fn measure<S: Solver<SquareGrid>>(
     group: &mut BenchmarkGroup<'_, WallTime>,
@@ -26,8 +25,13 @@ fn measure_all(criterion: &mut Criterion, name: &str, maze: &Maze<SquareGrid>) {
     let mut group = criterion.benchmark_group(format!("solve/{name}"));
     group.sample_size(10);
     group.measurement_time(Duration::from_secs(5));
-    measure(&mut group, "bfs", maze, &Bfs);
-    measure(&mut group, "bidirectional-bfs", maze, &BidirectionalBfs);
+    measure(&mut group, "bfs", maze, &BreadthFirst);
+    measure(
+        &mut group,
+        "bidirectional-bfs",
+        maze,
+        &BidirectionalBreadthFirst,
+    );
     measure(&mut group, "a-star-manhattan", maze, &AStar::manhattan());
     measure(
         &mut group,

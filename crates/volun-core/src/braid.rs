@@ -59,8 +59,9 @@ impl<G: Grid> Maze<G> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::generators::{DepthFirst, Wilson};
     use crate::testing::{DeadEnds, Ring, id};
-    use crate::{DepthFirst, GridError, SquareGrid, Wilson};
+    use crate::{GridError, SquareGrid};
 
     fn open(a: u32, b: u32) -> Step {
         Step::Open(id(a), id(b))

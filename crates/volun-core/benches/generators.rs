@@ -5,10 +5,10 @@ use std::hint::black_box;
 use std::time::Duration;
 
 use criterion::{BenchmarkId, Criterion, criterion_group, criterion_main};
-use volun_core::{
-    BinaryTree, DepthFirst, Generator, Kruskal, Maze, RecursiveDivision, Seed, Sidewinder,
-    SquareGrid, Wilson,
+use volun_core::generators::{
+    BinaryTree, DepthFirst, Kruskal, RecursiveDivision, Sidewinder, Wilson,
 };
+use volun_core::{Generator, Maze, Seed, SquareGrid};
 
 fn measure<A: Generator<SquareGrid>>(criterion: &mut Criterion, name: &str, generator: &A) {
     let mut group = criterion.benchmark_group(format!("generate/{name}"));
