@@ -4,6 +4,17 @@ use crate::CellId;
 use crate::cell_set::CellSet;
 
 /// The shape of a maze: how many cells it has and which ones touch.
+///
+/// A grid must keep this contract:
+///
+/// - Its cells are numbered from 0 to one less than `cell_count`.
+/// - The neighbors of a cell are cells of the grid, and a cell is not its own neighbor.
+/// - If a cell is a neighbor of another, the other is a neighbor of it.
+/// - The order of the neighbors of a cell never changes, and there are at most eight.
+///
+/// The library does not panic if a grid breaks the contract. A neighbor outside of the grid is left
+/// out, and a passage to it is an error. The results are not right, though, and [`Wilson`](crate::Wilson)
+/// may not end on a grid whose neighbors do not go both ways.
 pub trait Grid {
     /// Returns the number of cells.
     ///

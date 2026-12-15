@@ -12,7 +12,7 @@ pub use recursive_division::RecursiveDivision;
 pub use sidewinder::Sidewinder;
 pub use wilson::Wilson;
 
-use crate::{CellId, Rng, SquareGrid};
+use crate::{CellId, Grid, Rng, SquareGrid};
 
 pub(crate) fn at(grid: SquareGrid, x: u32, y: u32) -> CellId {
     CellId::new(y * grid.width() + x)
@@ -23,6 +23,13 @@ pub(crate) fn at(grid: SquareGrid, x: u32, y: u32) -> CellId {
 pub(crate) fn pick<I: Iterator>(make: impl Fn() -> I, rng: &mut Rng) -> Option<I::Item> {
     let index = rng.index(make().count())?;
     make().nth(index)
+}
+
+/// Gives the neighbors of a cell that are in the grid, and leaves out any other that a grid that
+/// breaks its contract could give.
+pub(crate) fn neighbors_inside<G: Grid>(grid: &G, cell: CellId) -> impl Iterator<Item = CellId> {
+    grid.neighbors(cell)
+        .filter(move |other| grid.contains(*other))
 }
 
 /// Picks a cell of a grid of `count` cells, with one number of the generator.

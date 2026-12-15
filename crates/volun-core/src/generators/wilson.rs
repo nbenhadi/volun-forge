@@ -1,7 +1,7 @@
 use crate::cell_set::CellSet;
 use crate::{CellId, Generator, Grid, Rng, Step};
 
-use super::{pick, random_cell};
+use super::{neighbors_inside, pick, random_cell};
 
 /// Wilson's algorithm: random walks that erase their own loops.
 ///
@@ -64,7 +64,7 @@ impl<G: Grid> Generator<G> for Wilson {
                 }
                 let mut cell = start;
                 while !in_maze.contains(cell) {
-                    let to = pick(|| grid.neighbors(cell), &mut rng)?;
+                    let to = pick(|| neighbors_inside(grid, cell), &mut rng)?;
                     exits[cell.index()] = Some(to);
                     cell = to;
                 }
@@ -77,7 +77,7 @@ impl<G: Grid> Generator<G> for Wilson {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::testing::{DeadEnds, Islands, Ring, check_contract};
+    use crate::testing::{DeadEnds, Islands, Outside, Ring, check_contract};
     use crate::{Maze, Seed, SquareGrid};
     use std::collections::BTreeMap;
 
@@ -173,6 +173,23 @@ mod tests {
         }
         let average = total / 5.0;
         assert!((0.25..0.33).contains(&average), "dead ends: {average}");
+        Ok(())
+    }
+
+    #[test]
+    fn a_neighbor_outside_the_grid_is_not_used() -> Result<(), Box<dyn std::error::Error>> {
+        let steps: Vec<Step> = Wilson
+            .steps(&Outside, Rng::new(Seed::new(1)))
+            .take(100)
+            .collect();
+        assert_eq!(steps.len(), 3);
+        assert!(
+            steps
+                .iter()
+                .all(|step| matches!(step, Step::Open(a, b) if a.index() < 4 && b.index() < 4))
+        );
+        let maze = Maze::generate(Outside, &Wilson, Seed::new(1))?;
+        assert!(maze.is_perfect());
         Ok(())
     }
 

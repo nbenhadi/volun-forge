@@ -39,7 +39,7 @@ impl<G: Grid> Generator<G> for Kruskal {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::testing::{DeadEnds, Ring, check_contract};
+    use crate::testing::{DeadEnds, Outside, Ring, check_contract};
     use crate::{Maze, Seed, SquareGrid};
     use std::collections::BTreeMap;
 
@@ -122,6 +122,23 @@ mod tests {
         assert_eq!(counts.len(), 15);
         let ratio = f64::from(*most.unwrap_or(&0)) / f64::from(*least.unwrap_or(&1));
         assert!(ratio > 1.15, "ratio: {ratio}");
+        Ok(())
+    }
+
+    #[test]
+    fn a_neighbor_outside_the_grid_is_not_used() -> Result<(), Box<dyn std::error::Error>> {
+        let steps: Vec<Step> = Kruskal
+            .steps(&Outside, Rng::new(Seed::new(1)))
+            .take(100)
+            .collect();
+        assert_eq!(steps.len(), 3);
+        assert!(
+            steps
+                .iter()
+                .all(|step| matches!(step, Step::Open(a, b) if a.index() < 4 && b.index() < 4))
+        );
+        let maze = Maze::generate(Outside, &Kruskal, Seed::new(1))?;
+        assert!(maze.is_perfect());
         Ok(())
     }
 
