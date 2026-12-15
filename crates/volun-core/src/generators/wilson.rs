@@ -77,43 +77,11 @@ impl<G: Grid> Generator<G> for Wilson {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::testing::{DeadEnds, Islands, Outside, Ring, check_contract};
+    use crate::testing::{
+        DeadEnds, Islands, Ring, check_contract, check_ignores_outside_neighbors,
+        how_often_each_maze_appears, open_steps,
+    };
     use crate::{Maze, Seed, SquareGrid};
-    use std::collections::BTreeMap;
-
-    type Counts = BTreeMap<Vec<Vec<usize>>, u32>;
-
-    fn opened(width: u32, height: u32, seed: u64) -> Result<Vec<(usize, usize)>, crate::GridError> {
-        let grid = SquareGrid::new(width, height)?;
-        Ok(Wilson
-            .steps(&grid, Rng::new(Seed::new(seed)))
-            .filter_map(|step| match step {
-                Step::Open(a, b) => Some((a.index(), b.index())),
-                Step::Close(..) => None,
-            })
-            .collect())
-    }
-
-    fn how_often_each_maze_appears(
-        width: u32,
-        height: u32,
-        tries: u64,
-    ) -> Result<Counts, Box<dyn std::error::Error>> {
-        let mut counts = BTreeMap::new();
-        for seed in 0..tries {
-            let maze = Maze::generate(SquareGrid::new(width, height)?, &Wilson, Seed::new(seed))?;
-            let cells = usize::try_from(width * height)?;
-            let key = (0..cells)
-                .map(|cell| {
-                    maze.passages(CellId::new(u32::try_from(cell).unwrap_or(0)))
-                        .map(CellId::index)
-                        .collect()
-                })
-                .collect();
-            *counts.entry(key).or_insert(0) += 1;
-        }
-        Ok(counts)
-    }
 
     #[test]
     fn follows_the_contract_of_a_generator() -> Result<(), Box<dyn std::error::Error>> {
@@ -123,7 +91,7 @@ mod tests {
     #[test]
     fn gives_the_reference_maze() -> Result<(), crate::GridError> {
         assert_eq!(
-            opened(4, 3, 7)?,
+            open_steps(&Wilson, 4, 3, 7)?,
             [
                 (0, 1),
                 (1, 2),
@@ -143,7 +111,7 @@ mod tests {
 
     #[test]
     fn every_maze_of_two_by_two_has_the_same_chance() -> Result<(), Box<dyn std::error::Error>> {
-        let counts = how_often_each_maze_appears(2, 2, 4000)?;
+        let counts = how_often_each_maze_appears(&Wilson, 2, 2, 4000)?;
         assert_eq!(counts.len(), 4);
         assert!(
             counts.values().all(|count| (850..=1150).contains(count)),
@@ -154,7 +122,7 @@ mod tests {
 
     #[test]
     fn every_maze_of_three_by_two_has_the_same_chance() -> Result<(), Box<dyn std::error::Error>> {
-        let counts = how_often_each_maze_appears(3, 2, 15_000)?;
+        let counts = how_often_each_maze_appears(&Wilson, 3, 2, 15_000)?;
         assert_eq!(counts.len(), 15);
         assert!(
             counts.values().all(|count| (850..=1150).contains(count)),
@@ -178,19 +146,7 @@ mod tests {
 
     #[test]
     fn a_neighbor_outside_the_grid_is_not_used() -> Result<(), Box<dyn std::error::Error>> {
-        let steps: Vec<Step> = Wilson
-            .steps(&Outside, Rng::new(Seed::new(1)))
-            .take(100)
-            .collect();
-        assert_eq!(steps.len(), 3);
-        assert!(
-            steps
-                .iter()
-                .all(|step| matches!(step, Step::Open(a, b) if a.index() < 4 && b.index() < 4))
-        );
-        let maze = Maze::generate(Outside, &Wilson, Seed::new(1))?;
-        assert!(maze.is_perfect());
-        Ok(())
+        check_ignores_outside_neighbors(&Wilson)
     }
 
     #[test]

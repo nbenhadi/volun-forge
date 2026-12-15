@@ -83,7 +83,7 @@ impl SquareGrid {
     /// Returns the column and the row of `cell`, if it is in the grid.
     #[must_use]
     pub fn position(&self, cell: CellId) -> Option<(u32, u32)> {
-        let index = u32::try_from(cell.index()).ok()?;
+        let index = cell.value();
         (index < self.width * self.height).then(|| (index % self.width, index / self.width))
     }
 }
@@ -112,13 +112,10 @@ impl Grid for SquareGrid {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::testing::indexes;
 
     fn grid(width: u32, height: u32) -> Result<SquareGrid, GridError> {
         SquareGrid::new(width, height)
-    }
-
-    fn ids(cells: impl Iterator<Item = CellId>) -> Vec<usize> {
-        cells.map(CellId::index).collect()
     }
 
     #[test]
@@ -228,30 +225,30 @@ mod tests {
     #[test]
     fn a_corner_has_two_neighbors() -> Result<(), GridError> {
         let grid = grid(3, 3)?;
-        assert_eq!(ids(grid.neighbors(CellId::new(0))), [1, 3]);
-        assert_eq!(ids(grid.neighbors(CellId::new(8))), [5, 7]);
+        assert_eq!(indexes(grid.neighbors(CellId::new(0))), [1, 3]);
+        assert_eq!(indexes(grid.neighbors(CellId::new(8))), [5, 7]);
         Ok(())
     }
 
     #[test]
     fn an_edge_has_three_neighbors() -> Result<(), GridError> {
         let grid = grid(3, 3)?;
-        assert_eq!(ids(grid.neighbors(CellId::new(1))), [2, 4, 0]);
-        assert_eq!(ids(grid.neighbors(CellId::new(3))), [0, 4, 6]);
+        assert_eq!(indexes(grid.neighbors(CellId::new(1))), [2, 4, 0]);
+        assert_eq!(indexes(grid.neighbors(CellId::new(3))), [0, 4, 6]);
         Ok(())
     }
 
     #[test]
     fn the_middle_has_four_neighbors_in_a_fixed_order() -> Result<(), GridError> {
         let grid = grid(3, 3)?;
-        assert_eq!(ids(grid.neighbors(CellId::new(4))), [1, 5, 7, 3]);
+        assert_eq!(indexes(grid.neighbors(CellId::new(4))), [1, 5, 7, 3]);
         Ok(())
     }
 
     #[test]
     fn a_single_cell_has_no_neighbors() -> Result<(), GridError> {
         assert_eq!(
-            ids(grid(1, 1)?.neighbors(CellId::new(0))),
+            indexes(grid(1, 1)?.neighbors(CellId::new(0))),
             Vec::<usize>::new()
         );
         Ok(())
@@ -260,7 +257,7 @@ mod tests {
     #[test]
     fn a_cell_outside_the_grid_has_no_neighbors() -> Result<(), GridError> {
         assert_eq!(
-            ids(grid(3, 3)?.neighbors(CellId::new(9))),
+            indexes(grid(3, 3)?.neighbors(CellId::new(9))),
             Vec::<usize>::new()
         );
         Ok(())

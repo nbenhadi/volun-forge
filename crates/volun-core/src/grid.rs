@@ -28,6 +28,13 @@ pub trait Grid {
     /// A cell that is not in the grid has no neighbors.
     fn neighbors(&self, cell: CellId) -> impl Iterator<Item = CellId>;
 
+    /// Returns every cell of the grid, from the first to the last.
+    fn cells(&self) -> impl Iterator<Item = CellId> {
+        (0..self.cell_count())
+            .filter_map(|cell| u32::try_from(cell).ok())
+            .map(CellId::new)
+    }
+
     /// Returns whether `cell` is in the grid.
     fn contains(&self, cell: CellId) -> bool {
         cell.index() < self.cell_count()
@@ -42,6 +49,7 @@ pub trait Grid {
         if count == 0 {
             return true;
         }
+        // It goes over a grid and not over a maze, so it cannot use `Maze::walk`.
         let start = CellId::new(0);
         let mut seen = CellSet::new(count);
         seen.insert(start);
@@ -63,8 +71,7 @@ pub trait Grid {
     ///
     /// The pairs go by the first cell and then by the order of its neighbors.
     fn edges(&self) -> impl Iterator<Item = (CellId, CellId)> {
-        let count = u32::try_from(self.cell_count()).unwrap_or(0);
-        (0..count).map(CellId::new).flat_map(move |first| {
+        self.cells().flat_map(move |first| {
             self.neighbors(first)
                 .filter(move |other| *other > first)
                 .map(move |other| (first, other))
@@ -92,6 +99,29 @@ mod tests {
     #[test]
     fn two_separate_pairs_are_not_connected() {
         assert!(!Islands.is_connected());
+    }
+
+    #[test]
+    fn gives_every_cell_in_order() -> Result<(), crate::GridError> {
+        let cells: Vec<_> = SquareGrid::new(3, 2)?.cells().map(CellId::index).collect();
+        assert_eq!(cells, [0, 1, 2, 3, 4, 5]);
+        assert_eq!(
+            Ring(4).cells().map(CellId::value).collect::<Vec<_>>(),
+            [0, 1, 2, 3]
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn a_grid_with_no_cells_has_no_cells() {
+        assert_eq!(Ring(0).cells().count(), 0);
+    }
+
+    #[test]
+    fn the_cells_are_as_many_as_the_grid_says() -> Result<(), crate::GridError> {
+        assert_eq!(SquareGrid::new(30, 20)?.cells().count(), 600);
+        assert_eq!(Islands.cells().count(), Islands.cell_count());
+        Ok(())
     }
 
     #[test]

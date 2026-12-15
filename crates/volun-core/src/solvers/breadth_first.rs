@@ -3,7 +3,7 @@ use std::collections::VecDeque;
 use crate::cell_set::CellSet;
 use crate::{CellId, Grid, Maze, Solution, Solver};
 
-use super::trace;
+use super::{trace, trivial};
 
 /// Breadth first search: it looks at the cells nearest to the start first.
 ///
@@ -28,13 +28,10 @@ pub struct Bfs;
 
 impl<G: Grid> Solver<G> for Bfs {
     fn solve(&self, maze: &Maze<G>, from: CellId, to: CellId) -> Solution {
+        if let Some(solution) = trivial(maze, from, to) {
+            return solution;
+        }
         let grid = maze.grid();
-        if !grid.contains(from) || !grid.contains(to) {
-            return Solution::new(Vec::new(), None);
-        }
-        if from == to {
-            return Solution::new(vec![from], Some(vec![from]));
-        }
         let mut seen = CellSet::new(grid.cell_count());
         let mut parents = vec![None; grid.cell_count()];
         let mut visited = vec![from];
@@ -59,24 +56,8 @@ impl<G: Grid> Solver<G> for Bfs {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::testing::{OpenAll, Ring, check_solver_contract};
-    use crate::{DepthFirst, GridError, Seed, SquareGrid};
-
-    fn id(index: u32) -> CellId {
-        CellId::new(index)
-    }
-
-    fn cells(indexes: &[u32]) -> Vec<CellId> {
-        indexes.iter().copied().map(id).collect()
-    }
-
-    fn reference_maze() -> Result<Maze<SquareGrid>, Box<dyn std::error::Error>> {
-        Ok(Maze::generate(
-            SquareGrid::new(4, 3)?,
-            &DepthFirst,
-            Seed::new(7),
-        )?)
-    }
+    use crate::testing::{OpenAll, Ring, cells, check_solver_contract, id, reference_maze};
+    use crate::{GridError, SquareGrid};
 
     #[test]
     fn follows_the_contract_of_a_solver() -> Result<(), Box<dyn std::error::Error>> {

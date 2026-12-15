@@ -59,21 +59,8 @@ fn row(grid: SquareGrid, y: u32, rng: &mut Rng) -> Vec<Step> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::testing::check_contract;
+    use crate::testing::{check_contract, open_steps};
     use crate::{GridError, Maze, Seed};
-
-    fn opened(grid: SquareGrid, seed: u64) -> Vec<(u32, u32)> {
-        Sidewinder
-            .steps(&grid, Rng::new(Seed::new(seed)))
-            .filter_map(|step| match step {
-                Step::Open(a, b) => Some((
-                    u32::try_from(a.index()).ok()?,
-                    u32::try_from(b.index()).ok()?,
-                )),
-                Step::Close(..) => None,
-            })
-            .collect()
-    }
 
     #[test]
     fn follows_the_contract_of_a_generator() -> Result<(), Box<dyn std::error::Error>> {
@@ -112,9 +99,8 @@ mod tests {
 
     #[test]
     fn gives_the_reference_maze() -> Result<(), GridError> {
-        let grid = SquareGrid::new(4, 3)?;
         assert_eq!(
-            opened(grid, 7),
+            open_steps(&Sidewinder, 4, 3, 7)?,
             [
                 (0, 1),
                 (1, 2),

@@ -84,10 +84,7 @@ pub trait Solver<G: Grid> {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    fn cells(indexes: &[u32]) -> Vec<CellId> {
-        indexes.iter().copied().map(CellId::new).collect()
-    }
+    use crate::testing::cells;
 
     #[test]
     fn keeps_the_visited_cells_and_the_path() {

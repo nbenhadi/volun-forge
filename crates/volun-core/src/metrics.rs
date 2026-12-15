@@ -99,9 +99,8 @@ fn difficulty(cells: usize, steps: usize, forks: usize, dead_ends: usize) -> u8 
 impl<G: Grid> Maze<G> {
     /// Returns the cells that have a single passage, by cell.
     pub fn dead_ends(&self) -> impl Iterator<Item = CellId> {
-        (0..self.grid().cell_count())
-            .filter_map(|cell| u32::try_from(cell).ok())
-            .map(CellId::new)
+        self.grid()
+            .cells()
             .filter(|cell| self.passages(*cell).count() == 1)
     }
 
@@ -142,12 +141,8 @@ impl<G: Grid> Maze<G> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::testing::{OpenAll, Ring};
-    use crate::{DepthFirst, GridError, Percent, Seed, SquareGrid, Wilson};
-
-    fn id(index: u32) -> CellId {
-        CellId::new(index)
-    }
+    use crate::testing::{OpenAll, Ring, id, reference_maze};
+    use crate::{GridError, Percent, Seed, SquareGrid, Wilson};
 
     fn maze(
         width: u32,
@@ -159,14 +154,6 @@ mod tests {
             maze.open(id(*a), id(*b))?;
         }
         Ok(maze)
-    }
-
-    fn reference_maze() -> Result<Maze<SquareGrid>, Box<dyn std::error::Error>> {
-        Ok(Maze::generate(
-            SquareGrid::new(4, 3)?,
-            &DepthFirst,
-            Seed::new(7),
-        )?)
     }
 
     #[test]

@@ -4,7 +4,7 @@
 //! that an algorithm gives another maze for the same seed, and then the generation of the share
 //! code goes up.
 
-use volun_core::{Algorithm, CellId, Maze, Percent, Seed, ShareCode, SquareGrid};
+use volun_core::{Algorithm, Grid, Maze, Percent, Seed, ShareCode, SquareGrid};
 
 const FNV_OFFSET: u64 = 0xcbf2_9ce4_8422_2325;
 const FNV_PRIME: u64 = 0x0000_0100_0000_01b3;
@@ -15,17 +15,13 @@ fn mix(hash: u64, number: u32) -> u64 {
     })
 }
 
-fn number(cell: CellId) -> u32 {
-    u32::try_from(cell.index()).unwrap_or(u32::MAX)
-}
-
 fn fingerprint(maze: &Maze<SquareGrid>) -> u64 {
     let grid = maze.grid();
     let mut hash = mix(mix(FNV_OFFSET, grid.width()), grid.height());
-    hash = mix(mix(hash, number(maze.entry())), number(maze.exit()));
-    for first in (0..grid.width() * grid.height()).map(CellId::new) {
+    hash = mix(mix(hash, maze.entry().value()), maze.exit().value());
+    for first in grid.cells() {
         for second in maze.passages(first).filter(|second| *second > first) {
-            hash = mix(mix(hash, number(first)), number(second));
+            hash = mix(mix(hash, first.value()), second.value());
         }
     }
     hash

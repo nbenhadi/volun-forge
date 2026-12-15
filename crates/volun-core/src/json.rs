@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use crate::{CellId, GridError, Limits, Maze, MazeError, SquareGrid};
+use crate::{CellId, Grid, GridError, Limits, Maze, MazeError, SquareGrid};
 
 const FORMAT: u32 = 1;
 
@@ -44,20 +44,15 @@ enum GridFile {
     Square { width: u32, height: u32 },
 }
 
-fn number(cell: CellId) -> u32 {
-    u32::try_from(cell.index()).unwrap_or(u32::MAX)
-}
-
 impl Maze<SquareGrid> {
     fn file(&self) -> File {
         let grid = *self.grid();
-        let cells = grid.width() * grid.height();
-        let mut passages: Vec<[u32; 2]> = (0..cells)
+        let mut passages: Vec<[u32; 2]> = grid
+            .cells()
             .flat_map(|first| {
-                self.passages(CellId::new(first))
-                    .map(number)
+                self.passages(first)
                     .filter(move |second| *second > first)
-                    .map(move |second| [first, second])
+                    .map(move |second| [first.value(), second.value()])
             })
             .collect();
         passages.sort_unstable();
@@ -68,8 +63,8 @@ impl Maze<SquareGrid> {
                 width: grid.width(),
                 height: grid.height(),
             },
-            entry: number(self.entry()),
-            exit: number(self.exit()),
+            entry: self.entry().value(),
+            exit: self.exit().value(),
             passages,
         }
     }
@@ -156,18 +151,11 @@ impl Maze<SquareGrid> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::testing::reference_maze;
     use crate::{
         BinaryTree, DepthFirst, Kruskal, Percent, RecursiveDivision, Seed, Sidewinder, Wilson,
     };
     use serde_json::Value;
-
-    fn reference_maze() -> Result<Maze<SquareGrid>, Box<dyn std::error::Error>> {
-        Ok(Maze::generate(
-            SquareGrid::new(4, 3)?,
-            &DepthFirst,
-            Seed::new(7),
-        )?)
-    }
 
     fn reference_json() -> String {
         format!(
