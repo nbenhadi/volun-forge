@@ -11,6 +11,7 @@ mod grid;
 #[cfg(feature = "serde")]
 mod json;
 mod maze;
+mod metrics;
 mod percent;
 mod rng;
 mod share_code;
@@ -29,6 +30,7 @@ pub use grid::Grid;
 #[cfg(feature = "serde")]
 pub use json::JsonError;
 pub use maze::{Maze, MazeError, Walk};
+pub use metrics::Metrics;
 pub use percent::Percent;
 pub use rng::{Rng, Seed};
 pub use share_code::{Algorithm, ShareCode, ShareCodeError};
