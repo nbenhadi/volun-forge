@@ -1,4 +1,4 @@
-use crate::{CellId, Grid};
+use crate::{CellId, Grid, Limits};
 
 /// The error of building a grid.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
@@ -7,7 +7,8 @@ pub enum GridError {
     /// A side of the grid is zero.
     #[error("a grid needs at least one cell")]
     Empty,
-    /// The number of cells is more than a `CellId` can hold.
+    /// The grid has more cells than the limits allow, or than a `CellId` can
+    /// hold.
     #[error("the grid has too many cells")]
     TooLarge,
 }
@@ -34,12 +35,30 @@ impl SquareGrid {
     /// # Errors
     ///
     /// Returns [`GridError::Empty`] when a side is zero, and
-    /// [`GridError::TooLarge`] when the cells do not fit in a `u32`.
+    /// [`GridError::TooLarge`] when the grid has more cells than the default
+    /// [`Limits`] allow. It does not ask for memory: it only keeps the two
+    /// numbers.
     pub fn new(width: u32, height: u32) -> Result<Self, GridError> {
+        Self::with_limits(width, height, Limits::new())
+    }
+
+    /// Creates a grid of `width` by `height` cells, with the limits that are
+    /// given. Use it when the source of the size can be trusted and a bigger
+    /// grid is needed on purpose.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`GridError::Empty`] when a side is zero, and
+    /// [`GridError::TooLarge`] when the grid has more cells than the limits
+    /// allow, or more than a `u32` can count.
+    pub fn with_limits(width: u32, height: u32, limits: Limits) -> Result<Self, GridError> {
         if width == 0 || height == 0 {
             return Err(GridError::Empty);
         }
-        width.checked_mul(height).ok_or(GridError::TooLarge)?;
+        let cells = width.checked_mul(height).ok_or(GridError::TooLarge)?;
+        if cells > limits.max_cells() {
+            return Err(GridError::TooLarge);
+        }
         Ok(Self { width, height })
     }
 
@@ -111,6 +130,63 @@ mod tests {
     #[test]
     fn rejects_a_grid_that_does_not_fit() {
         assert_eq!(grid(65_536, 65_536), Err(GridError::TooLarge));
+    }
+
+    #[test]
+    fn a_grid_at_the_default_limit_is_accepted_and_one_cell_over_it_is_not() {
+        assert!(grid(4096, 4096).is_ok());
+        assert!(grid(1, 16_777_216).is_ok());
+        assert_eq!(grid(4097, 4096), Err(GridError::TooLarge));
+        assert_eq!(grid(1, 16_777_217), Err(GridError::TooLarge));
+        assert_eq!(grid(65_535, 65_535), Err(GridError::TooLarge));
+    }
+
+    #[test]
+    fn a_grid_only_keeps_its_two_sides_so_it_asks_for_no_memory() {
+        assert_eq!(
+            std::mem::size_of::<SquareGrid>(),
+            2 * std::mem::size_of::<u32>()
+        );
+    }
+
+    #[test]
+    fn the_limits_can_be_raised_on_purpose() {
+        let more = Limits::new().with_max_cells(u32::MAX);
+        assert!(SquareGrid::with_limits(5000, 5000, more).is_ok());
+        assert!(SquareGrid::with_limits(65_535, 65_535, more).is_ok());
+    }
+
+    #[test]
+    fn the_limits_can_be_lowered_on_purpose() {
+        let less = Limits::new().with_max_cells(100);
+        assert!(SquareGrid::with_limits(10, 10, less).is_ok());
+        assert_eq!(
+            SquareGrid::with_limits(10, 11, less),
+            Err(GridError::TooLarge)
+        );
+    }
+
+    #[test]
+    fn what_a_cell_id_cannot_count_is_refused_whatever_the_limits() {
+        let most = Limits::new().with_max_cells(u32::MAX);
+        assert_eq!(
+            SquareGrid::with_limits(65_536, 65_536, most),
+            Err(GridError::TooLarge)
+        );
+        assert_eq!(
+            SquareGrid::with_limits(u32::MAX, u32::MAX, most),
+            Err(GridError::TooLarge)
+        );
+    }
+
+    #[test]
+    fn an_empty_grid_is_empty_whatever_the_limits() {
+        let none = Limits::new().with_max_cells(0);
+        assert_eq!(SquareGrid::with_limits(0, 3, none), Err(GridError::Empty));
+        assert_eq!(
+            SquareGrid::with_limits(1, 1, none),
+            Err(GridError::TooLarge)
+        );
     }
 
     #[test]
