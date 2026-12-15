@@ -1,6 +1,8 @@
+mod a_star;
 mod bidirectional_breadth_first;
 mod breadth_first;
 
+pub use a_star::{AStar, Heuristic, Manhattan, NoHeuristic};
 pub use bidirectional_breadth_first::BidirectionalBfs;
 pub use breadth_first::Bfs;
 
