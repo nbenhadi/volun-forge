@@ -1,5 +1,6 @@
 //! Mazes, grids, generators, solvers and metrics.
 
+mod braid;
 mod builder;
 mod cell;
 mod cell_set;

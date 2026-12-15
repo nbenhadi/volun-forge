@@ -1,4 +1,6 @@
-use crate::{CellId, Generator, Grid, Maze, MazeError, Seed};
+use crate::{CellId, Generator, Grid, Maze, MazeError, Percent, Seed};
+
+const BRAID_SALT: u64 = 0x9e37_79b9_7f4a_7c15;
 
 /// Stands for a choice that the builder has not received yet.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -56,6 +58,7 @@ pub struct MazeBuilder<G: Grid, A, S> {
     seed: S,
     entry: Option<CellId>,
     exit: Option<CellId>,
+    braid: Option<Percent>,
 }
 
 impl<G: Grid> Maze<G> {
@@ -68,6 +71,7 @@ impl<G: Grid> Maze<G> {
             seed: NotSet,
             entry: None,
             exit: None,
+            braid: None,
         }
     }
 }
@@ -82,6 +86,7 @@ impl<G: Grid, A, S> MazeBuilder<G, A, S> {
             seed: self.seed,
             entry: self.entry,
             exit: self.exit,
+            braid: self.braid,
         }
     }
 
@@ -94,6 +99,7 @@ impl<G: Grid, A, S> MazeBuilder<G, A, S> {
             seed: seed.into(),
             entry: self.entry,
             exit: self.exit,
+            braid: self.braid,
         }
     }
 
@@ -108,6 +114,17 @@ impl<G: Grid, A, S> MazeBuilder<G, A, S> {
     #[must_use]
     pub fn exit(mut self, cell: CellId) -> Self {
         self.exit = Some(cell);
+        self
+    }
+
+    /// Turns a share of the dead ends into loops once the maze is made. See
+    /// [`Maze::braid`](crate::Maze::braid).
+    ///
+    /// It has its own generator, made from the seed, so it does not change the
+    /// maze that the generator makes.
+    #[must_use]
+    pub fn braid(mut self, percent: Percent) -> Self {
+        self.braid = Some(percent);
         self
     }
 }
@@ -127,6 +144,9 @@ impl<G: Grid, A: Generator<G>> MazeBuilder<G, A, Seed> {
             }
         }
         let mut maze = Maze::generate(self.grid, &self.generator, self.seed)?;
+        if let Some(percent) = self.braid {
+            maze.braid(percent, Seed::new(self.seed.value() ^ BRAID_SALT))?;
+        }
         if let Some(entry) = self.entry {
             maze.set_entry(entry)?;
         }
@@ -140,8 +160,8 @@ impl<G: Grid, A: Generator<G>> MazeBuilder<G, A, Seed> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::testing::{Broken, Chain, Coin};
-    use crate::{GridError, SquareGrid};
+    use crate::testing::{Broken, Chain, Coin, DeadEnds};
+    use crate::{GridError, SquareGrid, Wilson};
 
     fn id(index: u32) -> CellId {
         CellId::new(index)
@@ -221,6 +241,49 @@ mod tests {
             .build();
         assert_eq!(entry, Err(MazeError::OutsideGrid));
         assert_eq!(exit, Err(MazeError::OutsideGrid));
+        Ok(())
+    }
+
+    #[test]
+    fn a_braid_leaves_no_dead_ends_and_keeps_the_maze_connected()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let maze = Maze::builder(SquareGrid::new(10, 10)?)
+            .generator(Wilson)
+            .seed(4)
+            .braid(Percent::ALL)
+            .build()?;
+        assert_eq!(DeadEnds::count(&maze), 0);
+        assert_eq!(maze.walk(id(0)).count(), 100);
+        assert!(!maze.is_perfect());
+        Ok(())
+    }
+
+    #[test]
+    fn no_braid_and_a_braid_of_none_are_the_same() -> Result<(), Box<dyn std::error::Error>> {
+        let plain = Maze::builder(SquareGrid::new(10, 10)?)
+            .generator(Wilson)
+            .seed(4)
+            .build();
+        let none = Maze::builder(SquareGrid::new(10, 10)?)
+            .generator(Wilson)
+            .seed(4)
+            .braid(Percent::NONE)
+            .build();
+        assert_eq!(plain, none);
+        Ok(())
+    }
+
+    #[test]
+    fn the_braid_has_its_own_generator_made_from_the_seed() -> Result<(), Box<dyn std::error::Error>>
+    {
+        let built = Maze::builder(SquareGrid::new(10, 10)?)
+            .generator(Wilson)
+            .seed(4)
+            .braid(Percent::new(60))
+            .build()?;
+        let mut by_hand = Maze::generate(SquareGrid::new(10, 10)?, &Wilson, Seed::new(4))?;
+        by_hand.braid(Percent::new(60), Seed::new(4 ^ BRAID_SALT))?;
+        assert_eq!(built, by_hand);
         Ok(())
     }
 
