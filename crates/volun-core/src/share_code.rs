@@ -2,8 +2,8 @@ use std::fmt;
 use std::str::FromStr;
 
 use crate::{
-    BinaryTree, DepthFirst, GridError, Kruskal, Maze, MazeError, Percent, RecursiveDivision, Seed,
-    Sidewinder, SquareGrid, Wilson,
+    BinaryTree, DepthFirst, GridError, Kruskal, Limits, Maze, MazeError, Percent,
+    RecursiveDivision, Seed, Sidewinder, SquareGrid, Wilson,
 };
 
 const GENERATION: u32 = 1;
@@ -167,13 +167,28 @@ impl ShareCode {
         self.braid
     }
 
-    /// Makes the maze of the code.
+    /// Makes the maze of the code, with the default [`Limits`].
+    ///
+    /// A code can come from anywhere, so a size over the default limit gives an
+    /// error and asks for no memory.
     ///
     /// # Errors
     ///
-    /// Returns [`ShareCodeError::Grid`] when the size does not make a grid.
+    /// Returns [`ShareCodeError::Grid`] when the size does not make a grid or is
+    /// over the limits.
     pub fn build(&self) -> Result<Maze<SquareGrid>, ShareCodeError> {
-        let builder = Maze::builder(SquareGrid::new(self.width, self.height)?)
+        self.build_with_limits(Limits::new())
+    }
+
+    /// Makes the maze of the code, with the limits that are given. Use it only
+    /// when the source of the code can be trusted.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`ShareCodeError::Grid`] when the size does not make a grid or is
+    /// over the limits.
+    pub fn build_with_limits(&self, limits: Limits) -> Result<Maze<SquareGrid>, ShareCodeError> {
+        let builder = Maze::builder(SquareGrid::with_limits(self.width, self.height, limits)?)
             .seed(self.seed)
             .braid(self.braid);
         Ok(match self.algorithm {
@@ -384,6 +399,31 @@ mod tests {
             code("VF1-wilson-4x3-7-b"),
             Err(ShareCodeError::BadBraid("b".to_owned()))
         );
+    }
+
+    #[test]
+    fn a_code_of_a_huge_size_is_refused_and_builds_nothing() -> Result<(), ShareCodeError> {
+        let hostile = code("VF1-depth-first-65535x65535-1")?;
+        assert_eq!(
+            hostile.build(),
+            Err(ShareCodeError::Grid(GridError::TooLarge))
+        );
+        let over = code("VF1-wilson-4097x4096-1")?;
+        assert_eq!(over.build(), Err(ShareCodeError::Grid(GridError::TooLarge)));
+        Ok(())
+    }
+
+    #[test]
+    fn the_limits_of_a_code_can_be_changed_on_purpose() -> Result<(), Box<dyn std::error::Error>> {
+        let ten_by_eleven = code("VF1-wilson-11x10-1")?;
+        let less = Limits::new().with_max_cells(109);
+        assert_eq!(
+            ten_by_eleven.build_with_limits(less),
+            Err(ShareCodeError::Grid(GridError::TooLarge))
+        );
+        let exact = Limits::new().with_max_cells(110);
+        assert!(ten_by_eleven.build_with_limits(exact)?.is_perfect());
+        Ok(())
     }
 
     #[test]

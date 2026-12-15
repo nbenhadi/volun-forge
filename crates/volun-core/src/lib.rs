@@ -10,6 +10,7 @@ mod generators;
 mod grid;
 #[cfg(feature = "serde")]
 mod json;
+mod limits;
 mod maze;
 mod metrics;
 mod percent;
@@ -29,6 +30,7 @@ pub use generators::{BinaryTree, DepthFirst, Kruskal, RecursiveDivision, Sidewin
 pub use grid::Grid;
 #[cfg(feature = "serde")]
 pub use json::JsonError;
+pub use limits::Limits;
 pub use maze::{Maze, MazeError, Walk};
 pub use metrics::Metrics;
 pub use percent::Percent;
