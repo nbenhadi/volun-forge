@@ -19,7 +19,7 @@ thiserror = "2.0.21"
 [features]
 serde = ["dep:serde", "dep:serde_json"]
 
-[dev-dependencies]
+[target.'cfg(not(target_family = "wasm"))'.dev-dependencies]
 criterion = "0.7.0"
 proptest = "1.11.0"
 
