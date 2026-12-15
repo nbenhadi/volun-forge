@@ -54,6 +54,10 @@ It runs the same steps as the CI: `cargo fmt --check`, `cargo clippy -- -D warni
 
 A task is done when it has tests, documentation and a green CI.
 
+## Rust version
+
+The minimum version of Rust is the `rust-version` of `Cargo.toml`. The CI builds the library with exactly that compiler, so nothing newer can be used by mistake. If a change needs a newer one, raise `rust-version` in the same pull request and say why.
+
 ## Issues
 
 - A large goal is an issue with sub-issues, one for each stage.
