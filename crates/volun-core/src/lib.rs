@@ -8,6 +8,8 @@ mod cell_set;
 mod generator;
 mod generators;
 mod grid;
+#[cfg(feature = "serde")]
+mod json;
 mod maze;
 mod percent;
 mod rng;
@@ -24,6 +26,8 @@ pub use cell::CellId;
 pub use generator::{Generator, Step};
 pub use generators::{BinaryTree, DepthFirst, Kruskal, RecursiveDivision, Sidewinder, Wilson};
 pub use grid::Grid;
+#[cfg(feature = "serde")]
+pub use json::JsonError;
 pub use maze::{Maze, MazeError, Walk};
 pub use percent::Percent;
 pub use rng::{Rng, Seed};

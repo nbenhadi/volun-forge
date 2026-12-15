@@ -1,0 +1,351 @@
+use serde::{Deserialize, Serialize};
+
+use crate::{CellId, GridError, Maze, MazeError, SquareGrid};
+
+const FORMAT: u32 = 1;
+
+/// The error of reading a maze from JSON.
+#[derive(Debug, thiserror::Error)]
+#[non_exhaustive]
+pub enum JsonError {
+    /// The text is not JSON, or it does not have the fields of a maze.
+    #[error("invalid json: {0}")]
+    Syntax(#[from] serde_json::Error),
+    /// The number of the format is not one that this version can read.
+    #[error("the format {0} is not known, this version reads format 1")]
+    UnsupportedFormat(u32),
+    /// The grid cannot be made.
+    #[error(transparent)]
+    Grid(#[from] GridError),
+    /// A passage, the entry or the exit does not fit in the grid.
+    #[error(transparent)]
+    Maze(#[from] MazeError),
+}
+
+#[derive(Debug, Deserialize)]
+struct Header {
+    format: u32,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+struct File {
+    format: u32,
+    #[serde(default)]
+    volun_forge: String,
+    grid: GridFile,
+    entry: u32,
+    exit: u32,
+    passages: Vec<[u32; 2]>,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+enum GridFile {
+    Square { width: u32, height: u32 },
+}
+
+fn number(cell: CellId) -> u32 {
+    u32::try_from(cell.index()).unwrap_or(u32::MAX)
+}
+
+impl Maze<SquareGrid> {
+    fn file(&self) -> File {
+        let grid = *self.grid();
+        let cells = grid.width() * grid.height();
+        let mut passages: Vec<[u32; 2]> = (0..cells)
+            .flat_map(|first| {
+                self.passages(CellId::new(first))
+                    .map(number)
+                    .filter(move |second| *second > first)
+                    .map(move |second| [first, second])
+            })
+            .collect();
+        passages.sort_unstable();
+        File {
+            format: FORMAT,
+            volun_forge: env!("CARGO_PKG_VERSION").to_owned(),
+            grid: GridFile::Square {
+                width: grid.width(),
+                height: grid.height(),
+            },
+            entry: number(self.entry()),
+            exit: number(self.exit()),
+            passages,
+        }
+    }
+
+    /// Writes the maze as JSON, in one line.
+    ///
+    /// The text has the number of the format, the version of the library that
+    /// wrote it, a block that describes the grid, the entry, the exit and the
+    /// open passages as pairs of cells, with the smaller cell first and in
+    /// order. The same maze always gives the same text.
+    ///
+    /// Only the number of the format says if a file can be read. The version
+    /// of the library only says who wrote it.
+    ///
+    /// ```
+    /// use volun_core::{DepthFirst, Maze, SquareGrid};
+    ///
+    /// let maze = Maze::builder(SquareGrid::new(4, 3)?)
+    ///     .generator(DepthFirst)
+    ///     .seed(7)
+    ///     .build()?;
+    /// let json = maze.to_json()?;
+    /// assert_eq!(Maze::from_json(&json)?, maze);
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
+    ///
+    /// # Errors
+    ///
+    /// Returns [`JsonError::Syntax`] if the text cannot be written, which does
+    /// not happen with the data of a maze.
+    pub fn to_json(&self) -> Result<String, JsonError> {
+        Ok(serde_json::to_string(&self.file())?)
+    }
+
+    /// Writes the maze as JSON, with one value on each line.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`JsonError::Syntax`] if the text cannot be written, which does
+    /// not happen with the data of a maze.
+    pub fn to_json_pretty(&self) -> Result<String, JsonError> {
+        Ok(serde_json::to_string_pretty(&self.file())?)
+    }
+
+    /// Reads a maze from the JSON that [`to_json`](Self::to_json) writes.
+    ///
+    /// It checks that the format is known, that the grid can be made, that
+    /// every passage joins two cells that touch, and that the entry and the
+    /// exit are in the grid. The version of the library is not used.
+    ///
+    /// # Errors
+    ///
+    /// Returns a [`JsonError`] that says which part is wrong.
+    pub fn from_json(text: &str) -> Result<Self, JsonError> {
+        let header: Header = serde_json::from_str(text)?;
+        if header.format == 0 || header.format > FORMAT {
+            return Err(JsonError::UnsupportedFormat(header.format));
+        }
+        let file: File = serde_json::from_str(text)?;
+        let GridFile::Square { width, height } = file.grid;
+        let mut maze = Self::new(SquareGrid::new(width, height)?);
+        for [first, second] in file.passages {
+            maze.open(CellId::new(first), CellId::new(second))?;
+        }
+        maze.set_entry(CellId::new(file.entry))?;
+        maze.set_exit(CellId::new(file.exit))?;
+        Ok(maze)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{
+        BinaryTree, DepthFirst, Kruskal, Percent, RecursiveDivision, Seed, Sidewinder, Wilson,
+    };
+    use serde_json::Value;
+
+    fn reference_maze() -> Result<Maze<SquareGrid>, Box<dyn std::error::Error>> {
+        Ok(Maze::generate(
+            SquareGrid::new(4, 3)?,
+            &DepthFirst,
+            Seed::new(7),
+        )?)
+    }
+
+    fn reference_json() -> String {
+        format!(
+            concat!(
+                r#"{{"format":1,"volun_forge":"{}","#,
+                r#""grid":{{"type":"square","width":4,"height":3}},"#,
+                r#""entry":0,"exit":11,"#,
+                r#""passages":[[0,1],[0,4],[1,2],[3,7],[4,8],[5,6],[5,9],[6,10],[7,11],[8,9],[10,11]]}}"#
+            ),
+            env!("CARGO_PKG_VERSION")
+        )
+    }
+
+    fn read(text: &str) -> Result<Maze<SquareGrid>, JsonError> {
+        Maze::from_json(text)
+    }
+
+    #[test]
+    fn writes_the_reference_maze() -> Result<(), Box<dyn std::error::Error>> {
+        assert_eq!(reference_maze()?.to_json()?, reference_json());
+        Ok(())
+    }
+
+    #[test]
+    fn the_same_maze_always_gives_the_same_text() -> Result<(), Box<dyn std::error::Error>> {
+        let maze = reference_maze()?;
+        assert_eq!(maze.to_json()?, maze.to_json()?);
+        assert_eq!(maze.to_json_pretty()?, maze.to_json_pretty()?);
+        Ok(())
+    }
+
+    #[test]
+    fn the_pretty_text_has_the_same_content_on_several_lines()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let maze = reference_maze()?;
+        let pretty = maze.to_json_pretty()?;
+        assert!(pretty.lines().count() > 10);
+        let compact: Value = serde_json::from_str(&maze.to_json()?)?;
+        let spread: Value = serde_json::from_str(&pretty)?;
+        assert_eq!(compact, spread);
+        Ok(())
+    }
+
+    #[test]
+    fn says_the_format_and_the_version_of_the_library() -> Result<(), Box<dyn std::error::Error>> {
+        let value: Value = serde_json::from_str(&reference_maze()?.to_json()?)?;
+        assert_eq!(value["format"], 1);
+        assert_eq!(value["volun_forge"], env!("CARGO_PKG_VERSION"));
+        assert_eq!(value["grid"]["type"], "square");
+        Ok(())
+    }
+
+    #[test]
+    fn the_passages_are_pairs_in_order_with_the_smaller_cell_first()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let value: Value = serde_json::from_str(&crate::testing::loopy(9, 7, 3)?.to_json()?)?;
+        let pairs: Vec<(u64, u64)> = value["passages"]
+            .as_array()
+            .ok_or("passages is a list")?
+            .iter()
+            .map(|pair| {
+                (
+                    pair[0].as_u64().unwrap_or(u64::MAX),
+                    pair[1].as_u64().unwrap_or(0),
+                )
+            })
+            .collect();
+        assert!(pairs.iter().all(|(a, b)| a < b));
+        assert!(pairs.windows(2).all(|two| two[0] < two[1]));
+        Ok(())
+    }
+
+    #[test]
+    fn reading_what_was_written_gives_the_same_maze() -> Result<(), Box<dyn std::error::Error>> {
+        assert_eq!(read(&reference_maze()?.to_json()?)?, reference_maze()?);
+        let grid = || SquareGrid::new(12, 9);
+        let mazes = [
+            Maze::generate(grid()?, &BinaryTree, Seed::new(1))?,
+            Maze::generate(grid()?, &Sidewinder, Seed::new(2))?,
+            Maze::generate(grid()?, &DepthFirst, Seed::new(3))?,
+            Maze::generate(grid()?, &Wilson, Seed::new(4))?,
+            Maze::generate(grid()?, &Kruskal, Seed::new(5))?,
+            Maze::generate(grid()?, &RecursiveDivision, Seed::new(6))?,
+            Maze::builder(grid()?)
+                .generator(Wilson)
+                .seed(7)
+                .braid(Percent::new(50))
+                .entry(CellId::new(5))
+                .exit(CellId::new(60))
+                .build()?,
+            Maze::new(grid()?),
+        ];
+        for maze in mazes {
+            assert_eq!(read(&maze.to_json()?)?, maze);
+            assert_eq!(read(&maze.to_json_pretty()?)?, maze);
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn reads_a_file_written_by_hand() -> Result<(), JsonError> {
+        let text = r#"{"format":1,"grid":{"type":"square","width":2,"height":1},
+            "entry":0,"exit":1,"passages":[[0,1]],"note":"not used"}"#;
+        let maze = read(text)?;
+        assert_eq!(maze.passage_count(), 1);
+        assert!(maze.is_open(CellId::new(0), CellId::new(1)));
+        Ok(())
+    }
+
+    #[test]
+    fn says_when_the_text_is_not_json() {
+        assert!(matches!(read("{"), Err(JsonError::Syntax(_))));
+        assert!(matches!(read(""), Err(JsonError::Syntax(_))));
+        assert!(matches!(read("[1,2]"), Err(JsonError::Syntax(_))));
+    }
+
+    #[test]
+    fn says_when_a_field_is_missing() {
+        let text =
+            r#"{"format":1,"grid":{"type":"square","width":2,"height":1},"entry":0,"exit":1}"#;
+        assert!(matches!(read(text), Err(JsonError::Syntax(_))));
+    }
+
+    #[test]
+    fn says_when_the_format_is_not_known() {
+        for format in [0, 2, 99] {
+            let text = format!(
+                r#"{{"format":{format},"grid":{{"type":"square","width":2,"height":1}},"entry":0,"exit":1,"passages":[]}}"#
+            );
+            assert!(
+                matches!(read(&text), Err(JsonError::UnsupportedFormat(found)) if found == format)
+            );
+        }
+    }
+
+    #[test]
+    fn a_format_that_is_not_known_is_reported_even_if_the_rest_is_different() {
+        let future = r#"{"format":2,"shape":"something new","cells":[1,2,3]}"#;
+        assert!(matches!(read(future), Err(JsonError::UnsupportedFormat(2))));
+    }
+
+    #[test]
+    fn says_when_the_grid_is_not_known_or_cannot_be_made() {
+        let hex =
+            r#"{"format":1,"grid":{"type":"hex","width":2},"entry":0,"exit":1,"passages":[]}"#;
+        assert!(
+            matches!(read(hex), Err(JsonError::Syntax(error)) if error.to_string().contains("hex"))
+        );
+        let empty = r#"{"format":1,"grid":{"type":"square","width":0,"height":3},"entry":0,"exit":1,"passages":[]}"#;
+        assert!(matches!(
+            read(empty),
+            Err(JsonError::Grid(GridError::Empty))
+        ));
+    }
+
+    #[test]
+    fn says_when_a_passage_does_not_fit() {
+        let apart = r#"{"format":1,"grid":{"type":"square","width":3,"height":3},"entry":0,"exit":8,"passages":[[0,4]]}"#;
+        assert!(matches!(
+            read(apart),
+            Err(JsonError::Maze(MazeError::NotNeighbors))
+        ));
+        let outside = r#"{"format":1,"grid":{"type":"square","width":3,"height":3},"entry":0,"exit":8,"passages":[[8,9]]}"#;
+        assert!(matches!(
+            read(outside),
+            Err(JsonError::Maze(MazeError::NotNeighbors))
+        ));
+    }
+
+    #[test]
+    fn says_when_the_entry_or_the_exit_is_outside_the_grid() {
+        let entry = r#"{"format":1,"grid":{"type":"square","width":3,"height":3},"entry":9,"exit":8,"passages":[]}"#;
+        let exit = r#"{"format":1,"grid":{"type":"square","width":3,"height":3},"entry":0,"exit":9,"passages":[]}"#;
+        assert!(matches!(
+            read(entry),
+            Err(JsonError::Maze(MazeError::OutsideGrid))
+        ));
+        assert!(matches!(
+            read(exit),
+            Err(JsonError::Maze(MazeError::OutsideGrid))
+        ));
+    }
+
+    #[test]
+    fn the_errors_say_what_is_wrong() {
+        let error = read(
+            r#"{"format":7,"grid":{"type":"square","width":2,"height":1},"entry":0,"exit":1,"passages":[]}"#,
+        );
+        assert_eq!(
+            error.map(|_| ()).err().map(|error| error.to_string()),
+            Some("the format 7 is not known, this version reads format 1".to_owned())
+        );
+    }
+}

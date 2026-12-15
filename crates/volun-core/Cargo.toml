@@ -12,4 +12,9 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+serde = { version = "1.0.230", features = ["derive"], optional = true }
+serde_json = { version = "1.0.157", optional = true }
 thiserror = "2.0.21"
+
+[features]
+serde = ["dep:serde", "dep:serde_json"]
