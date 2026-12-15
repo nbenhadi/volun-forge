@@ -30,6 +30,7 @@ pub use grid::Grid;
 #[cfg(feature = "serde")]
 pub use json::JsonError;
 pub use maze::{Maze, MazeError, Walk};
+pub use metrics::Metrics;
 pub use percent::Percent;
 pub use rng::{Rng, Seed};
 pub use share_code::{Algorithm, ShareCode, ShareCodeError};
