@@ -1,4 +1,5 @@
-use crate::{Bfs, CellId, Grid, Maze};
+use crate::solvers::BreadthFirst;
+use crate::{CellId, Grid, Maze};
 
 /// What can be measured in a maze.
 ///
@@ -22,7 +23,8 @@ use crate::{Bfs, CellId, Grid, Maze};
 /// the level of a maze.
 ///
 /// ```
-/// use volun_core::{DepthFirst, Maze, SquareGrid};
+/// use volun_core::{Maze, SquareGrid};
+/// use volun_core::generators::DepthFirst;
 ///
 /// let maze = Maze::builder(SquareGrid::new(4, 3)?)
 ///     .generator(DepthFirst)
@@ -109,7 +111,7 @@ impl<G: Grid> Maze<G> {
     pub fn metrics(&self) -> Metrics {
         let cells = self.grid().cell_count();
         let dead_ends = self.dead_ends().count();
-        let solution = self.solve(&Bfs, self.entry(), self.exit());
+        let solution = self.solve(&BreadthFirst, self.entry(), self.exit());
         let path = solution.path();
         let solution_length = path.map(|path| path.len().saturating_sub(1));
         let forks = path.map(|path| self.forks_on(path));
@@ -141,8 +143,9 @@ impl<G: Grid> Maze<G> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::generators::Wilson;
     use crate::testing::{OpenAll, Ring, id, reference_maze};
-    use crate::{GridError, Percent, Seed, SquareGrid, Wilson};
+    use crate::{GridError, Percent, Seed, SquareGrid};
 
     fn maze(
         width: u32,

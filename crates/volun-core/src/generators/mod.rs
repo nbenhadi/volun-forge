@@ -1,3 +1,5 @@
+//! The algorithms that make a maze, all of them behind the trait `Generator`.
+
 mod binary_tree;
 mod depth_first;
 mod kruskal;

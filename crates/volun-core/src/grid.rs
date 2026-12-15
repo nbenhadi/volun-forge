@@ -13,7 +13,7 @@ use crate::cell_set::CellSet;
 /// - The order of the neighbors of a cell never changes, and there are at most eight.
 ///
 /// The library does not panic if a grid breaks the contract. A neighbor outside of the grid is left
-/// out, and a passage to it is an error. The results are not right, though, and [`Wilson`](crate::Wilson)
+/// out, and a passage to it is an error. The results are not right, though, and [`Wilson`](crate::generators::Wilson)
 /// may not end on a grid whose neighbors do not go both ways.
 pub trait Grid {
     /// Returns the number of cells.

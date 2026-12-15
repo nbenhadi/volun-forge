@@ -1,10 +1,8 @@
 use std::fmt;
 use std::str::FromStr;
 
-use crate::{
-    BinaryTree, DepthFirst, GridError, Kruskal, Limits, Maze, MazeError, Percent,
-    RecursiveDivision, Seed, Sidewinder, SquareGrid, Wilson,
-};
+use crate::generators::{BinaryTree, DepthFirst, Kruskal, RecursiveDivision, Sidewinder, Wilson};
+use crate::{GridError, Limits, Maze, MazeError, Percent, Seed, SquareGrid};
 
 const GENERATION: u32 = 1;
 
@@ -12,23 +10,23 @@ const GENERATION: u32 = 1;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[non_exhaustive]
 pub enum Algorithm {
-    /// [`BinaryTree`](crate::BinaryTree).
+    /// [`BinaryTree`](crate::generators::BinaryTree).
     BinaryTree,
-    /// [`DepthFirst`](crate::DepthFirst).
+    /// [`DepthFirst`](crate::generators::DepthFirst).
     DepthFirst,
-    /// [`Kruskal`](crate::Kruskal).
+    /// [`Kruskal`](crate::generators::Kruskal).
     Kruskal,
-    /// [`RecursiveDivision`](crate::RecursiveDivision).
+    /// [`RecursiveDivision`](crate::generators::RecursiveDivision).
     RecursiveDivision,
-    /// [`Sidewinder`](crate::Sidewinder).
+    /// [`Sidewinder`](crate::generators::Sidewinder).
     Sidewinder,
-    /// [`Wilson`](crate::Wilson).
+    /// [`Wilson`](crate::generators::Wilson).
     Wilson,
 }
 
 impl Algorithm {
     /// Every algorithm a share code can name.
-    pub const ALL: [Self; 6] = [
+    pub const ALL: &[Self] = &[
         Self::BinaryTree,
         Self::DepthFirst,
         Self::Kruskal,
@@ -52,7 +50,8 @@ impl Algorithm {
 
     fn from_name(name: &str) -> Option<Self> {
         Self::ALL
-            .into_iter()
+            .iter()
+            .copied()
             .find(|algorithm| algorithm.name() == name)
     }
 }
@@ -292,6 +291,12 @@ mod tests {
     }
 
     #[test]
+    fn the_list_of_algorithms_is_a_slice_that_can_grow() {
+        let all: &[Algorithm] = Algorithm::ALL;
+        assert_eq!(all.len(), 6);
+    }
+
+    #[test]
     fn every_algorithm_has_its_name_and_comes_back_from_it() {
         let names: Vec<_> = Algorithm::ALL
             .iter()
@@ -308,7 +313,7 @@ mod tests {
                 "wilson"
             ]
         );
-        for algorithm in Algorithm::ALL {
+        for &algorithm in Algorithm::ALL {
             assert_eq!(Algorithm::from_name(algorithm.name()), Some(algorithm));
         }
         assert_eq!(Algorithm::from_name("maze"), None);
@@ -316,7 +321,7 @@ mod tests {
 
     #[test]
     fn reading_what_was_written_gives_the_same_code() -> Result<(), ShareCodeError> {
-        for algorithm in Algorithm::ALL {
+        for &algorithm in Algorithm::ALL {
             for braid in [Percent::NONE, Percent::new(35), Percent::ALL] {
                 let original = ShareCode::new(algorithm, 40, 30, Seed::new(u64::MAX), braid);
                 assert_eq!(code(&original.to_string())?, original);
@@ -452,7 +457,7 @@ mod tests {
 
     #[test]
     fn every_algorithm_builds_a_perfect_maze() -> Result<(), Box<dyn std::error::Error>> {
-        for algorithm in Algorithm::ALL {
+        for &algorithm in Algorithm::ALL {
             let maze = ShareCode::new(algorithm, 10, 8, Seed::new(3), Percent::NONE).build()?;
             assert!(maze.is_perfect(), "{}", algorithm.name());
         }

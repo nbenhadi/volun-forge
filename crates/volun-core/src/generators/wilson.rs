@@ -20,7 +20,8 @@ use super::{neighbors_inside, pick, random_cell};
 /// generator for the first cell and one for each step of every walk.
 ///
 /// ```
-/// use volun_core::{Maze, SquareGrid, Wilson};
+/// use volun_core::{Maze, SquareGrid};
+/// use volun_core::generators::Wilson;
 ///
 /// let maze = Maze::builder(SquareGrid::new(10, 10)?)
 ///     .generator(Wilson)

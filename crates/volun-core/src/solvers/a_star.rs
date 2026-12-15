@@ -45,7 +45,7 @@ impl<G: Grid> Heuristic<G> for NoHeuristic {
 /// counting the steps already taken and a guess of the steps left.
 ///
 /// It finds a path with the fewest steps if the heuristic is right. With
-/// [`Manhattan`] it looks at far fewer cells than [`Bfs`](crate::Bfs) when the
+/// [`Manhattan`] it looks at far fewer cells than [`BreadthFirst`](crate::solvers::BreadthFirst) when the
 /// goal is in the open.
 ///
 /// It keeps the steps already taken apart from the guess. Cells with the same
@@ -53,7 +53,9 @@ impl<G: Grid> Heuristic<G> for NoHeuristic {
 /// visited cells are the ones it reached, in the order it first reached them.
 ///
 /// ```
-/// use volun_core::{AStar, DepthFirst, Maze, SquareGrid};
+/// use volun_core::{Maze, SquareGrid};
+/// use volun_core::solvers::AStar;
+/// use volun_core::generators::DepthFirst;
 ///
 /// let maze = Maze::builder(SquareGrid::new(10, 10)?)
 ///     .generator(DepthFirst)

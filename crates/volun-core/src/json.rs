@@ -80,7 +80,8 @@ impl Maze<SquareGrid> {
     /// of the library only says who wrote it.
     ///
     /// ```
-    /// use volun_core::{DepthFirst, Maze, SquareGrid};
+    /// use volun_core::{Maze, SquareGrid};
+    /// use volun_core::generators::DepthFirst;
     ///
     /// let maze = Maze::builder(SquareGrid::new(4, 3)?)
     ///     .generator(DepthFirst)
@@ -151,10 +152,11 @@ impl Maze<SquareGrid> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::testing::reference_maze;
-    use crate::{
-        BinaryTree, DepthFirst, Kruskal, Percent, RecursiveDivision, Seed, Sidewinder, Wilson,
+    use crate::generators::{
+        BinaryTree, DepthFirst, Kruskal, RecursiveDivision, Sidewinder, Wilson,
     };
+    use crate::testing::reference_maze;
+    use crate::{Percent, Seed};
     use serde_json::Value;
 
     fn reference_json() -> String {

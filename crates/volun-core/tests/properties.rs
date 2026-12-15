@@ -5,10 +5,13 @@ use std::fmt::Display;
 use proptest::prelude::*;
 use proptest::sample::select;
 use proptest::test_runner::TestCaseError;
+use volun_core::generators::{
+    BinaryTree, DepthFirst, Kruskal, RecursiveDivision, Sidewinder, Wilson,
+};
+use volun_core::solvers::{AStar, BidirectionalBreadthFirst, BreadthFirst, NoHeuristic};
 use volun_core::{
-    AStar, Algorithm, Bfs, BidirectionalBfs, BinaryTree, CellId, DepthFirst, Generator, Grid,
-    Kruskal, Limits, Maze, NoHeuristic, Percent, RecursiveDivision, Rng, Seed, ShareCode,
-    Sidewinder, Solver, SquareGrid, Wilson,
+    Algorithm, CellId, Generator, Grid, Limits, Maze, Percent, Rng, Seed, ShareCode, Solver,
+    SquareGrid,
 };
 
 fn fail<E: Display>(error: E) -> TestCaseError {
@@ -147,8 +150,8 @@ proptest! {
         let maze = loopy(width, height, seed)?;
         let (from, to) = (cell(*maze.grid(), from), cell(*maze.grid(), to));
         let lengths = [
-            Bfs.solve(&maze, from, to),
-            BidirectionalBfs.solve(&maze, from, to),
+            BreadthFirst.solve(&maze, from, to),
+            BidirectionalBreadthFirst.solve(&maze, from, to),
             AStar::manhattan().solve(&maze, from, to),
             AStar::new(NoHeuristic).solve(&maze, from, to),
         ]
@@ -246,8 +249,8 @@ proptest! {
             let _ = maze.is_open(b, a);
             let _ = maze.close(a, b);
             let _ = maze.open(b, a);
-            let _ = maze.solve(&Bfs, a, b);
-            let _ = maze.solve(&BidirectionalBfs, a, b);
+            let _ = maze.solve(&BreadthFirst, a, b);
+            let _ = maze.solve(&BidirectionalBreadthFirst, a, b);
             let _ = maze.solve(&AStar::new(NoHeuristic), a, b);
             let _ = maze.walk(a).count();
             let _ = maze.passages(a).count();

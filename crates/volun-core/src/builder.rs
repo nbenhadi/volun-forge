@@ -160,8 +160,9 @@ impl<G: Grid, A: Generator<G>> MazeBuilder<G, A, Seed> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::generators::Wilson;
     use crate::testing::{Broken, Chain, Coin, DeadEnds, id};
-    use crate::{GridError, SquareGrid, Wilson};
+    use crate::{GridError, SquareGrid};
 
     fn grid() -> Result<SquareGrid, GridError> {
         SquareGrid::new(4, 3)

@@ -10,7 +10,7 @@ use super::{trace, trivial};
 /// layer of it, and the start goes first when they are the same. When the layer
 /// ends with a cell that the other search has reached, it keeps the meeting
 /// cell that makes the shortest path. So the path has the fewest steps, as
-/// with [`Bfs`](crate::Bfs), and it looks at fewer cells when the path is
+/// with [`BreadthFirst`](crate::solvers::BreadthFirst), and it looks at fewer cells when the path is
 /// short compared with the size of the maze.
 ///
 /// The visited cells are the ones either search reached, in the order they
@@ -18,18 +18,20 @@ use super::{trace, trivial};
 /// grid.
 ///
 /// ```
-/// use volun_core::{BidirectionalBfs, DepthFirst, Maze, SquareGrid};
+/// use volun_core::{Maze, SquareGrid};
+/// use volun_core::solvers::BidirectionalBreadthFirst;
+/// use volun_core::generators::DepthFirst;
 ///
 /// let maze = Maze::builder(SquareGrid::new(10, 10)?)
 ///     .generator(DepthFirst)
 ///     .seed(1)
 ///     .build()?;
-/// let solution = maze.solve(&BidirectionalBfs, maze.entry(), maze.exit());
+/// let solution = maze.solve(&BidirectionalBreadthFirst, maze.entry(), maze.exit());
 /// assert!(solution.path().is_some());
 /// # Ok::<(), Box<dyn std::error::Error>>(())
 /// ```
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct BidirectionalBfs;
+pub struct BidirectionalBreadthFirst;
 
 #[derive(Debug)]
 struct Side {
@@ -84,7 +86,7 @@ fn go_over_layer<G: Grid>(
     best.map(|(_, cell)| cell)
 }
 
-impl<G: Grid> Solver<G> for BidirectionalBfs {
+impl<G: Grid> Solver<G> for BidirectionalBreadthFirst {
     fn solve(&self, maze: &Maze<G>, from: CellId, to: CellId) -> Solution {
         if let Some(solution) = trivial(maze, from, to) {
             return solution;
@@ -123,27 +125,28 @@ impl<G: Grid> Solver<G> for BidirectionalBfs {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::solvers::BreadthFirst;
     use crate::testing::{OpenAll, Ring, cells, check_solver_contract, id, reference_maze};
-    use crate::{Bfs, GridError, SquareGrid};
+    use crate::{GridError, SquareGrid};
 
     #[test]
     fn follows_the_contract_of_a_solver() -> Result<(), Box<dyn std::error::Error>> {
-        check_solver_contract(&BidirectionalBfs)
+        check_solver_contract(&BidirectionalBreadthFirst)
     }
 
     #[test]
     fn gives_the_reference_searches() -> Result<(), Box<dyn std::error::Error>> {
         let maze = reference_maze()?;
-        let far = BidirectionalBfs.solve(&maze, id(0), id(11));
+        let far = BidirectionalBreadthFirst.solve(&maze, id(0), id(11));
         assert_eq!(far.visited(), cells(&[0, 11, 1, 4, 7, 10, 2, 8, 9, 5, 6]));
         assert_eq!(
             far.path(),
             Some(cells(&[0, 4, 8, 9, 5, 6, 10, 11]).as_slice())
         );
-        let near = BidirectionalBfs.solve(&maze, id(0), id(2));
+        let near = BidirectionalBreadthFirst.solve(&maze, id(0), id(2));
         assert_eq!(near.visited(), cells(&[0, 2, 1, 4]));
         assert_eq!(near.path(), Some(cells(&[0, 1, 2]).as_slice()));
-        let winding = BidirectionalBfs.solve(&maze, id(3), id(8));
+        let winding = BidirectionalBreadthFirst.solve(&maze, id(3), id(8));
         assert_eq!(winding.visited(), cells(&[3, 8, 7, 11, 10, 6, 5, 9]));
         assert_eq!(
             winding.path(),
@@ -157,8 +160,8 @@ mod tests {
     {
         let maze = Maze::initial(SquareGrid::new(40, 40)?, &OpenAll)?;
         let (from, to) = (id(20 * 40 + 5), id(20 * 40 + 34));
-        let two = BidirectionalBfs.solve(&maze, from, to);
-        let one = Bfs.solve(&maze, from, to);
+        let two = BidirectionalBreadthFirst.solve(&maze, from, to);
+        let one = BreadthFirst.solve(&maze, from, to);
         assert_eq!(
             two.path().map(<[CellId]>::len),
             one.path().map(<[CellId]>::len)
@@ -171,14 +174,14 @@ mod tests {
     fn works_with_a_grid_that_is_not_square() -> Result<(), Box<dyn std::error::Error>> {
         let maze = Maze::initial(Ring(8), &OpenAll)?;
         assert_eq!(
-            BidirectionalBfs
+            BidirectionalBreadthFirst
                 .solve(&maze, id(0), id(5))
                 .path()
                 .map(<[CellId]>::len),
             Some(4)
         );
         assert_eq!(
-            BidirectionalBfs
+            BidirectionalBreadthFirst
                 .solve(&maze, id(0), id(4))
                 .path()
                 .map(<[CellId]>::len),
@@ -190,7 +193,7 @@ mod tests {
     #[test]
     fn a_cell_is_its_own_path() -> Result<(), GridError> {
         let maze = Maze::new(SquareGrid::new(3, 3)?);
-        let solution = BidirectionalBfs.solve(&maze, id(4), id(4));
+        let solution = BidirectionalBreadthFirst.solve(&maze, id(4), id(4));
         assert_eq!(solution.path(), Some(cells(&[4]).as_slice()));
         assert_eq!(solution.visited(), cells(&[4]));
         Ok(())
@@ -199,7 +202,7 @@ mod tests {
     #[test]
     fn two_cells_that_cannot_meet_only_visit_themselves() -> Result<(), GridError> {
         let maze = Maze::new(SquareGrid::new(3, 3)?);
-        let solution = BidirectionalBfs.solve(&maze, id(0), id(8));
+        let solution = BidirectionalBreadthFirst.solve(&maze, id(0), id(8));
         assert_eq!(solution.path(), None);
         assert_eq!(solution.visited(), cells(&[0, 8]));
         Ok(())

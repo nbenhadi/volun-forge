@@ -16,7 +16,8 @@ use super::{neighbors_inside, pick, random_cell};
 /// opens. Going back takes none.
 ///
 /// ```
-/// use volun_core::{DepthFirst, Maze, SquareGrid};
+/// use volun_core::{Maze, SquareGrid};
+/// use volun_core::generators::DepthFirst;
 ///
 /// let maze = Maze::builder(SquareGrid::new(10, 10)?)
 ///     .generator(DepthFirst)
