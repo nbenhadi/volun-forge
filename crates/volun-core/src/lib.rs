@@ -1,5 +1,6 @@
 //! Mazes, grids, generators, solvers and metrics.
 
+mod ascii;
 mod braid;
 mod builder;
 mod cell;
@@ -10,6 +11,7 @@ mod grid;
 mod maze;
 mod percent;
 mod rng;
+mod share_code;
 mod solver;
 mod solvers;
 mod square_grid;
@@ -25,6 +27,7 @@ pub use grid::Grid;
 pub use maze::{Maze, MazeError, Walk};
 pub use percent::Percent;
 pub use rng::{Rng, Seed};
+pub use share_code::{Algorithm, ShareCode, ShareCodeError};
 pub use solver::{Solution, Solver};
 pub use solvers::{AStar, Bfs, BidirectionalBfs, Heuristic, Manhattan, NoHeuristic};
 pub use square_grid::{GridError, SquareGrid};

@@ -14,7 +14,7 @@ pub use wilson::Wilson;
 
 use crate::{CellId, Rng, SquareGrid};
 
-fn at(grid: SquareGrid, x: u32, y: u32) -> CellId {
+pub(crate) fn at(grid: SquareGrid, x: u32, y: u32) -> CellId {
     CellId::new(y * grid.width() + x)
 }
 
