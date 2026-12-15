@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use crate::{CellId, GridError, Maze, MazeError, SquareGrid};
+use crate::{CellId, GridError, Limits, Maze, MazeError, SquareGrid};
 
 const FORMAT: u32 = 1;
 
@@ -114,23 +114,36 @@ impl Maze<SquareGrid> {
         Ok(serde_json::to_string_pretty(&self.file())?)
     }
 
-    /// Reads a maze from the JSON that [`to_json`](Self::to_json) writes.
+    /// Reads a maze from the JSON that [`to_json`](Self::to_json) writes, with
+    /// the default [`Limits`].
     ///
-    /// It checks that the format is known, that the grid can be made, that
-    /// every passage joins two cells that touch, and that the entry and the
-    /// exit are in the grid. The version of the library is not used.
+    /// It checks that the format is known, that the grid can be made and is not
+    /// over the limits, that every passage joins two cells that touch, and that
+    /// the entry and the exit are in the grid. The version of the library is not
+    /// used. The text can come from anywhere, so a size over the limit gives an
+    /// error and asks for no memory.
     ///
     /// # Errors
     ///
     /// Returns a [`JsonError`] that says which part is wrong.
     pub fn from_json(text: &str) -> Result<Self, JsonError> {
+        Self::from_json_with_limits(text, Limits::new())
+    }
+
+    /// Reads a maze from JSON with the limits that are given. Use it only when
+    /// the source of the text can be trusted.
+    ///
+    /// # Errors
+    ///
+    /// Returns a [`JsonError`] that says which part is wrong.
+    pub fn from_json_with_limits(text: &str, limits: Limits) -> Result<Self, JsonError> {
         let header: Header = serde_json::from_str(text)?;
         if header.format == 0 || header.format > FORMAT {
             return Err(JsonError::UnsupportedFormat(header.format));
         }
         let file: File = serde_json::from_str(text)?;
         let GridFile::Square { width, height } = file.grid;
-        let mut maze = Self::new(SquareGrid::new(width, height)?);
+        let mut maze = Self::new(SquareGrid::with_limits(width, height, limits)?);
         for [first, second] in file.passages {
             maze.open(CellId::new(first), CellId::new(second))?;
         }
@@ -308,6 +321,29 @@ mod tests {
             read(empty),
             Err(JsonError::Grid(GridError::Empty))
         ));
+    }
+
+    #[test]
+    fn a_grid_of_a_huge_size_is_refused_and_builds_nothing() {
+        let hostile = r#"{"format":1,"grid":{"type":"square","width":65535,"height":65535},"entry":0,"exit":1,"passages":[]}"#;
+        assert!(matches!(
+            read(hostile),
+            Err(JsonError::Grid(GridError::TooLarge))
+        ));
+    }
+
+    #[test]
+    fn the_limits_of_a_file_can_be_changed_on_purpose() -> Result<(), Box<dyn std::error::Error>> {
+        let maze = Maze::generate(SquareGrid::new(10, 10)?, &DepthFirst, Seed::new(1))?;
+        let text = maze.to_json()?;
+        let less = Limits::new().with_max_cells(99);
+        assert!(matches!(
+            Maze::from_json_with_limits(&text, less),
+            Err(JsonError::Grid(GridError::TooLarge))
+        ));
+        let exact = Limits::new().with_max_cells(100);
+        assert_eq!(Maze::from_json_with_limits(&text, exact)?, maze);
+        Ok(())
     }
 
     #[test]

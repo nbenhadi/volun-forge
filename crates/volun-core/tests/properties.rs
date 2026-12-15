@@ -7,8 +7,8 @@ use proptest::sample::select;
 use proptest::test_runner::TestCaseError;
 use volun_core::{
     AStar, Algorithm, Bfs, BidirectionalBfs, BinaryTree, CellId, DepthFirst, Generator, Grid,
-    Kruskal, Maze, NoHeuristic, Percent, RecursiveDivision, Rng, Seed, ShareCode, Sidewinder,
-    Solver, SquareGrid, Wilson,
+    Kruskal, Limits, Maze, NoHeuristic, Percent, RecursiveDivision, Rng, Seed, ShareCode,
+    Sidewinder, Solver, SquareGrid, Wilson,
 };
 
 fn fail<E: Display>(error: E) -> TestCaseError {
@@ -170,6 +170,28 @@ proptest! {
         let text = code.to_string();
         prop_assert_eq!(text.parse::<ShareCode>().map_err(fail)?, code);
         prop_assert_eq!(text.to_uppercase().parse::<ShareCode>().map_err(fail)?, code);
+    }
+
+    #[test]
+    fn a_grid_is_made_only_when_it_is_inside_the_limits(
+        width in any::<u32>(),
+        height in any::<u32>(),
+    ) {
+        let cells = u64::from(width) * u64::from(height);
+        let fits = width > 0 && height > 0 && cells <= u64::from(Limits::DEFAULT_MAX_CELLS);
+        prop_assert_eq!(SquareGrid::new(width, height).is_ok(), fits);
+    }
+
+    #[test]
+    fn a_share_code_over_the_limits_is_refused_and_builds_nothing(
+        algorithm in algorithms(),
+        width in 1u32..=u32::MAX,
+        height in 1u32..=u32::MAX,
+        seed in any::<u64>(),
+    ) {
+        prop_assume!(u64::from(width) * u64::from(height) > u64::from(Limits::DEFAULT_MAX_CELLS));
+        let code = ShareCode::new(algorithm, width, height, Seed::new(seed), Percent::NONE);
+        prop_assert!(code.build().is_err());
     }
 
     #[test]
