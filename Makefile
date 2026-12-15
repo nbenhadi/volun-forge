@@ -4,23 +4,25 @@
 help: ## list the commands
 	@awk -F":.*## " '/^[a-z-]+:.*## /{printf "%-8s%s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
-check: ## format, lint, tests and docs, the same as the CI
+check: ## format, lint, tests and docs, with and without the features, the same as the CI
 	cargo fmt --all --check
 	cargo clippy --locked --workspace --all-targets -- -D warnings
-	cargo test --locked --workspace
-	RUSTDOCFLAGS="-D warnings" cargo doc --locked --workspace --no-deps
+	cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
+	cargo test --locked --workspace --all-features
+	RUSTDOCFLAGS="-D warnings" cargo doc --locked --workspace --no-deps --all-features
 
 fmt: ## format the code
 	cargo fmt --all
 
-lint: ## run clippy
+lint: ## run clippy, with and without the features
 	cargo clippy --locked --workspace --all-targets -- -D warnings
+	cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
 
-test: ## run the tests
-	cargo test --locked --workspace
+test: ## run the tests with every feature
+	cargo test --locked --workspace --all-features
 
 doc: ## build the documentation
-	RUSTDOCFLAGS="-D warnings" cargo doc --locked --workspace --no-deps --open
+	RUSTDOCFLAGS="-D warnings" cargo doc --locked --workspace --no-deps --all-features --open
 
 clean: ## remove the build output
 	cargo clean
