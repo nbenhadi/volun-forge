@@ -174,13 +174,19 @@ mod tests {
 
     #[test]
     fn a_single_cell_has_no_neighbors() -> Result<(), GridError> {
-        assert_eq!(ids(grid(1, 1)?.neighbors(CellId::new(0))), []);
+        assert_eq!(
+            ids(grid(1, 1)?.neighbors(CellId::new(0))),
+            Vec::<usize>::new()
+        );
         Ok(())
     }
 
     #[test]
     fn a_cell_outside_the_grid_has_no_neighbors() -> Result<(), GridError> {
-        assert_eq!(ids(grid(3, 3)?.neighbors(CellId::new(9))), []);
+        assert_eq!(
+            ids(grid(3, 3)?.neighbors(CellId::new(9))),
+            Vec::<usize>::new()
+        );
         Ok(())
     }
 

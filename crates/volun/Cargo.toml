@@ -8,6 +8,9 @@ license.workspace = true
 repository.workspace = true
 publish.workspace = true
 
+[features]
+serde = ["volun-core/serde"]
+
 [dependencies]
 volun-core.workspace = true
 
