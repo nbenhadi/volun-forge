@@ -12,9 +12,8 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: ci-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+# There is no concurrency group on purpose. A run that is cancelled leaves a job ci that is cancelled,
+# and the merge queue reads that as a failure, even when a later run is fine.
 
 env:
   CARGO_TERM_COLOR: always
