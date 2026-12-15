@@ -60,6 +60,13 @@ jobs:
           RUSTDOCFLAGS: -D warnings
         run: cargo doc --locked --workspace --no-deps --all-features
 
+      - name: Check the minimum version of Rust
+        if: hashFiles('Cargo.toml') != ''
+        run: |
+          MSRV=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "volun-core") | .rust_version')
+          rustup toolchain install "$MSRV" --profile minimal
+          cargo "+$MSRV" check --locked --workspace --all-features --lib --target-dir target/msrv
+
   branch-name:
     if: github.event_name == 'pull_request' && github.event.action != 'labeled'
     runs-on: ubuntu-latest
