@@ -4,7 +4,7 @@ use std::collections::BinaryHeap;
 use crate::cell_set::CellSet;
 use crate::{CellId, Grid, Maze, Solution, Solver, SquareGrid};
 
-use super::trace;
+use super::{trace, trivial};
 
 /// A guess of how many steps are left between a cell and the goal.
 ///
@@ -86,13 +86,10 @@ impl AStar<Manhattan> {
 
 impl<G: Grid, H: Heuristic<G>> Solver<G> for AStar<H> {
     fn solve(&self, maze: &Maze<G>, from: CellId, to: CellId) -> Solution {
+        if let Some(solution) = trivial(maze, from, to) {
+            return solution;
+        }
         let grid = maze.grid();
-        if !grid.contains(from) || !grid.contains(to) {
-            return Solution::new(Vec::new(), None);
-        }
-        if from == to {
-            return Solution::new(vec![from], Some(vec![from]));
-        }
         let guess = |cell| self.heuristic.estimate(grid, cell, to);
         let cells = grid.cell_count();
         let mut steps = vec![u32::MAX; cells];
@@ -131,24 +128,8 @@ impl<G: Grid, H: Heuristic<G>> Solver<G> for AStar<H> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::testing::{OpenAll, Ring, check_solver_contract};
-    use crate::{DepthFirst, GridError, Seed};
-
-    fn id(index: u32) -> CellId {
-        CellId::new(index)
-    }
-
-    fn cells(indexes: &[u32]) -> Vec<CellId> {
-        indexes.iter().copied().map(id).collect()
-    }
-
-    fn reference_maze() -> Result<Maze<SquareGrid>, Box<dyn std::error::Error>> {
-        Ok(Maze::generate(
-            SquareGrid::new(4, 3)?,
-            &DepthFirst,
-            Seed::new(7),
-        )?)
-    }
+    use crate::GridError;
+    use crate::testing::{OpenAll, Ring, cells, check_solver_contract, id, reference_maze};
 
     #[test]
     fn follows_the_contract_of_a_solver() -> Result<(), Box<dyn std::error::Error>> {

@@ -56,19 +56,10 @@ impl<G: Grid> Generator<G> for DepthFirst {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::testing::{DeadEnds, Islands, Outside, Ring, check_contract};
+    use crate::testing::{
+        DeadEnds, Islands, Ring, check_contract, check_ignores_outside_neighbors, open_steps,
+    };
     use crate::{Maze, Seed, SquareGrid};
-
-    fn opened(width: u32, height: u32, seed: u64) -> Result<Vec<(usize, usize)>, crate::GridError> {
-        let grid = SquareGrid::new(width, height)?;
-        Ok(DepthFirst
-            .steps(&grid, Rng::new(Seed::new(seed)))
-            .filter_map(|step| match step {
-                Step::Open(a, b) => Some((a.index(), b.index())),
-                Step::Close(..) => None,
-            })
-            .collect())
-    }
 
     #[test]
     fn follows_the_contract_of_a_generator() -> Result<(), Box<dyn std::error::Error>> {
@@ -78,7 +69,7 @@ mod tests {
     #[test]
     fn gives_the_reference_maze() -> Result<(), crate::GridError> {
         assert_eq!(
-            opened(4, 3, 7)?,
+            open_steps(&DepthFirst, 4, 3, 7)?,
             [
                 (3, 7),
                 (7, 11),
@@ -110,19 +101,7 @@ mod tests {
 
     #[test]
     fn a_neighbor_outside_the_grid_is_not_used() -> Result<(), Box<dyn std::error::Error>> {
-        let steps: Vec<Step> = DepthFirst
-            .steps(&Outside, Rng::new(Seed::new(1)))
-            .take(100)
-            .collect();
-        assert_eq!(steps.len(), 3);
-        assert!(
-            steps
-                .iter()
-                .all(|step| matches!(step, Step::Open(a, b) if a.index() < 4 && b.index() < 4))
-        );
-        let maze = Maze::generate(Outside, &DepthFirst, Seed::new(1))?;
-        assert!(maze.is_perfect());
-        Ok(())
+        check_ignores_outside_neighbors(&DepthFirst)
     }
 
     #[test]

@@ -1,56 +1,4 @@
-use crate::{CellId, Generator, Grid, Rng, Step};
-
-pub struct Chain;
-
-impl<G: Grid> Generator<G> for Chain {
-    fn steps(&self, grid: &G, _rng: Rng) -> impl Iterator<Item = Step> {
-        let cells = u32::try_from(grid.cell_count()).unwrap_or(0);
-        (1..cells)
-            .map(|next| (CellId::new(next - 1), CellId::new(next)))
-            .filter(move |(a, b)| grid.neighbors(*a).any(|other| other == *b))
-            .map(|(a, b)| Step::Open(a, b))
-    }
-}
-
-pub struct Shuffled;
-
-impl<G: Grid> Generator<G> for Shuffled {
-    fn steps(&self, grid: &G, mut rng: Rng) -> impl Iterator<Item = Step> {
-        let mut steps: Vec<Step> = Chain.steps(grid, rng.clone()).collect();
-        rng.shuffle(&mut steps);
-        steps.into_iter()
-    }
-}
-
-pub struct OpenAll;
-
-impl<G: Grid> Generator<G> for OpenAll {
-    fn steps(&self, _grid: &G, _rng: Rng) -> impl Iterator<Item = Step> {
-        std::iter::empty()
-    }
-
-    fn starts_open(&self) -> bool {
-        true
-    }
-}
-
-pub struct Coin;
-
-impl<G: Grid> Generator<G> for Coin {
-    fn steps(&self, grid: &G, mut rng: Rng) -> impl Iterator<Item = Step> {
-        Chain
-            .steps(grid, rng.clone())
-            .filter(move |_| rng.index(2) == Some(0))
-    }
-}
-
-pub struct Broken;
-
-impl<G: Grid> Generator<G> for Broken {
-    fn steps(&self, _grid: &G, _rng: Rng) -> impl Iterator<Item = Step> {
-        [Step::Open(CellId::new(0), CellId::new(5))].into_iter()
-    }
-}
+use crate::{CellId, Generator, Grid, Rng};
 
 pub fn check_contract<A: Generator<crate::SquareGrid>>(
     generator: &A,
@@ -86,44 +34,6 @@ pub fn check_contract<A: Generator<crate::SquareGrid>>(
     let second = Maze::generate(grid, generator, Seed::new(2))?;
     assert_ne!(first, second, "two seeds give the same maze");
     Ok(())
-}
-
-/// A grid in a circle: every cell touches the next one and the previous one.
-pub struct Ring(pub u32);
-
-impl Grid for Ring {
-    fn cell_count(&self) -> usize {
-        self.0 as usize
-    }
-
-    fn neighbors(&self, cell: CellId) -> impl Iterator<Item = CellId> {
-        let count = self.0;
-        let index = u32::try_from(cell.index()).unwrap_or(u32::MAX);
-        let inside = index < count;
-        [
-            (index + 1) % count.max(1),
-            (index + count.max(1) - 1) % count.max(1),
-        ]
-        .into_iter()
-        .filter(move |_| inside)
-        .map(CellId::new)
-    }
-}
-
-/// A grid of two separate pairs of cells: 0 with 1, and 2 with 3.
-pub struct Islands;
-
-impl Grid for Islands {
-    fn cell_count(&self) -> usize {
-        4
-    }
-
-    fn neighbors(&self, cell: CellId) -> impl Iterator<Item = CellId> {
-        [(0, 1), (1, 0), (2, 3), (3, 2)]
-            .into_iter()
-            .filter(move |(from, _)| *from == cell.index())
-            .map(|(_, to)| CellId::new(to))
-    }
 }
 
 pub struct DeadEnds;
@@ -265,24 +175,23 @@ pub fn check_solver_contract<S: crate::Solver<crate::SquareGrid>>(
     Ok(())
 }
 
-/// A grid that breaks the contract: it has the four cells of a chain, and it also gives a neighbor
-/// that is not in the grid.
-pub struct Outside;
+/// A generator for any grid must leave out a neighbor that is not in the grid, and still make a
+/// perfect maze with the cells that are.
+pub fn check_ignores_outside_neighbors<A: Generator<super::Outside>>(
+    generator: &A,
+) -> Result<(), Box<dyn std::error::Error>> {
+    use crate::{Maze, Seed, Step};
 
-impl Grid for Outside {
-    fn cell_count(&self) -> usize {
-        4
-    }
-
-    fn neighbors(&self, cell: CellId) -> impl Iterator<Item = CellId> {
-        let neighbors: &[u32] = match cell.index() {
-            0 => &[1, 9],
-            1 => &[0, 2],
-            2 => &[1, 3],
-            3 => &[2],
-            9 => &[0],
-            _ => &[],
-        };
-        neighbors.iter().copied().map(CellId::new)
-    }
+    let steps: Vec<Step> = generator
+        .steps(&super::Outside, Rng::new(Seed::new(1)))
+        .take(100)
+        .collect();
+    assert_eq!(steps.len(), 3);
+    assert!(
+        steps
+            .iter()
+            .all(|step| matches!(step, Step::Open(a, b) if a.index() < 4 && b.index() < 4))
+    );
+    assert!(Maze::generate(super::Outside, generator, Seed::new(1))?.is_perfect());
+    Ok(())
 }

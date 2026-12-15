@@ -52,21 +52,8 @@ impl Generator<SquareGrid> for BinaryTree {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::testing::check_contract;
+    use crate::testing::{check_contract, open_steps};
     use crate::{GridError, Maze, Seed};
-
-    fn opened(grid: SquareGrid, seed: u64) -> Vec<(u32, u32)> {
-        BinaryTree
-            .steps(&grid, Rng::new(Seed::new(seed)))
-            .filter_map(|step| match step {
-                Step::Open(a, b) => Some((
-                    u32::try_from(a.index()).ok()?,
-                    u32::try_from(b.index()).ok()?,
-                )),
-                Step::Close(..) => None,
-            })
-            .collect()
-    }
 
     #[test]
     fn follows_the_contract_of_a_generator() -> Result<(), Box<dyn std::error::Error>> {
@@ -75,8 +62,8 @@ mod tests {
 
     #[test]
     fn every_cell_opens_to_its_north_or_its_west() -> Result<(), GridError> {
-        let grid = SquareGrid::new(9, 6)?;
-        for (cell, other) in opened(grid, 3) {
+        let _grid = SquareGrid::new(9, 6)?;
+        for (cell, other) in open_steps(&BinaryTree, 9, 6, 3)? {
             assert!(
                 other + 9 == cell || other + 1 == cell,
                 "{cell} opens to {other}"
@@ -101,9 +88,8 @@ mod tests {
 
     #[test]
     fn gives_the_reference_maze() -> Result<(), GridError> {
-        let grid = SquareGrid::new(4, 3)?;
         assert_eq!(
-            opened(grid, 7),
+            open_steps(&BinaryTree, 4, 3, 7)?,
             [
                 (1, 0),
                 (2, 1),

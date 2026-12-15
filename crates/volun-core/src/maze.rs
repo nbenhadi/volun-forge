@@ -288,37 +288,11 @@ impl<G: Grid> Iterator for Walk<'_, G> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::testing::{Chain, OpenAll, Outside};
+    use crate::testing::{Chain, Line, OpenAll, Outside, id, indexes};
     use crate::{GridError, SquareGrid};
-
-    fn id(index: u32) -> CellId {
-        CellId::new(index)
-    }
 
     fn maze(width: u32, height: u32) -> Result<Maze<SquareGrid>, GridError> {
         Ok(Maze::new(SquareGrid::new(width, height)?))
-    }
-
-    fn indexes(cells: impl Iterator<Item = CellId>) -> Vec<usize> {
-        cells.map(CellId::index).collect()
-    }
-
-    struct Line(u32);
-
-    impl Grid for Line {
-        fn cell_count(&self) -> usize {
-            self.0 as usize
-        }
-
-        fn neighbors(&self, cell: CellId) -> impl Iterator<Item = CellId> {
-            let index = u32::try_from(cell.index()).unwrap_or(u32::MAX);
-            let count = self.0;
-            [index.checked_sub(1), index.checked_add(1)]
-                .into_iter()
-                .flatten()
-                .filter(move |next| *next < count && index < count)
-                .map(CellId::new)
-        }
     }
 
     #[test]

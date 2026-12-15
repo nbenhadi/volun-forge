@@ -132,19 +132,8 @@ impl Generator<SquareGrid> for RecursiveDivision {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::testing::{DeadEnds, check_contract, longest_straight_wall};
+    use crate::testing::{DeadEnds, check_contract, close_steps, longest_straight_wall};
     use crate::{GridError, Maze, Seed};
-
-    fn closed(width: u32, height: u32, seed: u64) -> Result<Vec<(usize, usize)>, GridError> {
-        let grid = SquareGrid::new(width, height)?;
-        Ok(RecursiveDivision
-            .steps(&grid, Rng::new(Seed::new(seed)))
-            .filter_map(|step| match step {
-                Step::Close(a, b) => Some((a.index(), b.index())),
-                Step::Open(..) => None,
-            })
-            .collect())
-    }
 
     #[test]
     fn follows_the_contract_of_a_generator() -> Result<(), Box<dyn std::error::Error>> {
@@ -172,7 +161,7 @@ mod tests {
     #[test]
     fn gives_the_reference_maze() -> Result<(), GridError> {
         assert_eq!(
-            closed(4, 3, 7)?,
+            close_steps(&RecursiveDivision, 4, 3, 7)?,
             [(4, 5), (8, 9), (1, 5), (2, 6), (9, 10), (7, 11)]
         );
         Ok(())
@@ -180,9 +169,9 @@ mod tests {
 
     #[test]
     fn the_first_wall_goes_across_the_longest_side() -> Result<(), GridError> {
-        let wide = closed(8, 2, 3)?;
+        let wide = close_steps(&RecursiveDivision, 8, 2, 3)?;
         assert!(wide.iter().take(1).all(|(a, b)| b - a == 1));
-        let tall = closed(2, 8, 3)?;
+        let tall = close_steps(&RecursiveDivision, 2, 8, 3)?;
         assert!(tall.iter().take(1).all(|(a, b)| b - a == 2));
         Ok(())
     }

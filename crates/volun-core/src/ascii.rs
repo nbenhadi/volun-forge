@@ -89,18 +89,11 @@ impl Maze<SquareGrid> {
 mod tests {
     use super::*;
     use crate::testing::OpenAll;
-    use crate::{Bfs, DepthFirst, GridError, Seed};
+    use crate::testing::reference_maze;
+    use crate::{Bfs, GridError};
 
     fn drawing(lines: &[&str]) -> String {
         format!("{}\n", lines.join("\n"))
-    }
-
-    fn reference_maze() -> Result<Maze<SquareGrid>, Box<dyn std::error::Error>> {
-        Ok(Maze::generate(
-            SquareGrid::new(4, 3)?,
-            &DepthFirst,
-            Seed::new(7),
-        )?)
     }
 
     #[test]

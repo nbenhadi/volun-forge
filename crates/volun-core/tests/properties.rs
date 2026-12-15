@@ -26,6 +26,7 @@ fn perfect(
         .map_err(fail)
 }
 
+// The integration tests cannot use the module `testing`, which only exists for the unit tests.
 fn loopy(width: u32, height: u32, seed: u64) -> Result<Maze<SquareGrid>, TestCaseError> {
     let grid = SquareGrid::new(width, height).map_err(fail)?;
     let mut maze = Maze::generate(grid, &Wilson, Seed::new(seed)).map_err(fail)?;

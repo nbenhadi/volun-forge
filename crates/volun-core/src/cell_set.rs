@@ -31,10 +31,7 @@ impl CellSet {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    fn id(index: u32) -> CellId {
-        CellId::new(index)
-    }
+    use crate::testing::id;
 
     #[test]
     fn starts_empty() {

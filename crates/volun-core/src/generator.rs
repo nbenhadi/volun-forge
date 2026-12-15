@@ -86,12 +86,8 @@ pub trait Generator<G: Grid> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::testing::{Broken, Chain, OpenAll, Shuffled};
+    use crate::testing::{Broken, Chain, OpenAll, Shuffled, id};
     use crate::{GridError, Maze, MazeError, Seed, SquareGrid};
-
-    fn id(index: u32) -> CellId {
-        CellId::new(index)
-    }
 
     fn grid() -> Result<SquareGrid, GridError> {
         SquareGrid::new(3, 3)

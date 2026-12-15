@@ -39,43 +39,11 @@ impl<G: Grid> Generator<G> for Kruskal {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::testing::{DeadEnds, Outside, Ring, check_contract};
+    use crate::testing::{
+        DeadEnds, Ring, check_contract, check_ignores_outside_neighbors,
+        how_often_each_maze_appears, open_steps,
+    };
     use crate::{Maze, Seed, SquareGrid};
-    use std::collections::BTreeMap;
-
-    type Counts = BTreeMap<Vec<Vec<usize>>, u32>;
-
-    fn opened(width: u32, height: u32, seed: u64) -> Result<Vec<(usize, usize)>, crate::GridError> {
-        let grid = SquareGrid::new(width, height)?;
-        Ok(Kruskal
-            .steps(&grid, Rng::new(Seed::new(seed)))
-            .filter_map(|step| match step {
-                Step::Open(a, b) => Some((a.index(), b.index())),
-                Step::Close(..) => None,
-            })
-            .collect())
-    }
-
-    fn how_often_each_maze_appears(
-        width: u32,
-        height: u32,
-        tries: u64,
-    ) -> Result<Counts, Box<dyn std::error::Error>> {
-        let mut counts = Counts::new();
-        for seed in 0..tries {
-            let maze = Maze::generate(SquareGrid::new(width, height)?, &Kruskal, Seed::new(seed))?;
-            let cells = usize::try_from(width * height)?;
-            let key = (0..cells)
-                .map(|cell| {
-                    maze.passages(CellId::new(u32::try_from(cell).unwrap_or(0)))
-                        .map(CellId::index)
-                        .collect()
-                })
-                .collect();
-            *counts.entry(key).or_insert(0) += 1;
-        }
-        Ok(counts)
-    }
 
     #[test]
     fn follows_the_contract_of_a_generator() -> Result<(), Box<dyn std::error::Error>> {
@@ -85,7 +53,7 @@ mod tests {
     #[test]
     fn gives_the_reference_maze() -> Result<(), crate::GridError> {
         assert_eq!(
-            opened(4, 3, 7)?,
+            open_steps(&Kruskal, 4, 3, 7)?,
             [
                 (4, 5),
                 (6, 7),
@@ -117,7 +85,7 @@ mod tests {
 
     #[test]
     fn does_not_give_every_maze_the_same_chance() -> Result<(), Box<dyn std::error::Error>> {
-        let counts = how_often_each_maze_appears(3, 2, 15_000)?;
+        let counts = how_often_each_maze_appears(&Kruskal, 3, 2, 15_000)?;
         let (most, least) = (counts.values().max(), counts.values().min());
         assert_eq!(counts.len(), 15);
         let ratio = f64::from(*most.unwrap_or(&0)) / f64::from(*least.unwrap_or(&1));
@@ -127,19 +95,7 @@ mod tests {
 
     #[test]
     fn a_neighbor_outside_the_grid_is_not_used() -> Result<(), Box<dyn std::error::Error>> {
-        let steps: Vec<Step> = Kruskal
-            .steps(&Outside, Rng::new(Seed::new(1)))
-            .take(100)
-            .collect();
-        assert_eq!(steps.len(), 3);
-        assert!(
-            steps
-                .iter()
-                .all(|step| matches!(step, Step::Open(a, b) if a.index() < 4 && b.index() < 4))
-        );
-        let maze = Maze::generate(Outside, &Kruskal, Seed::new(1))?;
-        assert!(maze.is_perfect());
-        Ok(())
+        check_ignores_outside_neighbors(&Kruskal)
     }
 
     #[test]

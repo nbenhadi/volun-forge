@@ -52,10 +52,7 @@ impl UnionFind {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    fn id(index: u32) -> CellId {
-        CellId::new(index)
-    }
+    use crate::testing::id;
 
     #[test]
     fn two_separate_cells_can_be_joined_once() {
