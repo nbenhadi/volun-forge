@@ -12,62 +12,142 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: ci-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+# There is no concurrency group on purpose. A run that is cancelled leaves a job ci that is cancelled,
+# and the merge queue reads that as a failure, even when a later run is fine.
+
+env:
+  CARGO_TERM_COLOR: always
 
 jobs:
-  ci:
-    if: >-
-      github.event_name != 'pull_request' ||
-      github.base_ref != 'dev' ||
-      (contains(github.event.pull_request.labels.*.name, 'queue: active') &&
-      (github.event.action != 'labeled' || github.event.label.name == 'queue: active'))
+  # A pull request to dev only runs the CI when it has the label queue: active, as the merge queue wants.
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    outputs:
+      run: ${{ steps.decide.outputs.run }}
+    steps:
+      - id: decide
+        run: >-
+          echo "run=${{
+          github.event_name != 'pull_request' ||
+          github.base_ref != 'dev' ||
+          (contains(github.event.pull_request.labels.*.name, 'queue: active') &&
+          (github.event.action != 'labeled' || github.event.label.name == 'queue: active'))
+          }}" >> "$GITHUB_OUTPUT"
+
+  linux:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    env:
-      CARGO_TERM_COLOR: always
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install the Rust toolchain
-        if: hashFiles('Cargo.toml') != ''
         run: |
           rustup toolchain install stable --profile minimal --component rustfmt,clippy
           rustup default stable
 
       - name: Cache the build
-        if: hashFiles('Cargo.toml') != ''
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
 
       - name: Format
-        if: hashFiles('Cargo.toml') != ''
         run: cargo fmt --all --check
 
       - name: Lint without features
-        if: hashFiles('Cargo.toml') != ''
         run: cargo clippy --locked --workspace --all-targets -- -D warnings
 
       - name: Lint with every feature
-        if: hashFiles('Cargo.toml') != ''
         run: cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
 
       - name: Test with every feature
-        if: hashFiles('Cargo.toml') != ''
         run: cargo test --locked --workspace --all-features
 
       - name: Documentation
-        if: hashFiles('Cargo.toml') != ''
         env:
           RUSTDOCFLAGS: -D warnings
         run: cargo doc --locked --workspace --no-deps --all-features
 
       - name: Check the minimum version of Rust
-        if: hashFiles('Cargo.toml') != ''
         run: |
           MSRV=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "volun-core") | .rust_version')
           rustup toolchain install "$MSRV" --profile minimal
           cargo "+$MSRV" check --locked --workspace --all-features --lib --target-dir target/msrv
+
+  # The same seed must give the same maze on macOS, which is ARM, and on Windows.
+  platforms:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install the Rust toolchain
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+
+      - name: Cache the build
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+
+      - name: Test with every feature
+        run: cargo test --locked --workspace --all-features
+
+  # WebAssembly has a usize of 32 bits, which is where a difference could show.
+  wasm:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      WASMTIME_VERSION: v51.0.1
+      WASMTIME_SHA256: 8c811009ab8a6eb455848db88de26b4f907fda6369327eb8f836e2c1c05f48f8
+      CARGO_TARGET_WASM32_WASIP1_RUNNER: wasmtime
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install the Rust toolchain and the target
+        run: |
+          rustup toolchain install stable --profile minimal --target wasm32-wasip1
+          rustup default stable
+
+      - name: Cache the build
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+
+      - name: Install wasmtime
+        run: |
+          FILE="wasmtime-$WASMTIME_VERSION-x86_64-linux"
+          curl -fsSL -o wasmtime.tar.xz "https://github.com/bytecodealliance/wasmtime/releases/download/$WASMTIME_VERSION/$FILE.tar.xz"
+          echo "$WASMTIME_SHA256  wasmtime.tar.xz" | sha256sum --check -
+          tar -xJf wasmtime.tar.xz
+          echo "$PWD/$FILE" >> "$GITHUB_PATH"
+
+      - name: Test on WebAssembly
+        run: cargo test --locked -p volun-core --all-features --lib --test determinism --target wasm32-wasip1
+
+  # The merge queue only requires the check called ci, so this job waits for all the others.
+  ci:
+    needs: [gate, linux, platforms, wasm]
+    if: always() && needs.gate.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Every job of the CI passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          for result in $RESULTS; do
+            test "$result" = success || exit 1
+          done
 
   branch-name:
     if: github.event_name == 'pull_request' && github.event.action != 'labeled'
