@@ -1,5 +1,7 @@
+mod bidirectional_breadth_first;
 mod breadth_first;
 
+pub use bidirectional_breadth_first::BidirectionalBfs;
 pub use breadth_first::Bfs;
 
 use crate::CellId;

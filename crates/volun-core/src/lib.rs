@@ -23,5 +23,5 @@ pub use grid::Grid;
 pub use maze::{Maze, MazeError, Walk};
 pub use rng::{Rng, Seed};
 pub use solver::{Solution, Solver};
-pub use solvers::Bfs;
+pub use solvers::{Bfs, BidirectionalBfs};
 pub use square_grid::{GridError, SquareGrid};
