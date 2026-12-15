@@ -17,6 +17,8 @@ permissions:
 
 env:
   CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+  CARGO_PROFILE_DEV_DEBUG: 0
 
 jobs:
   # A pull request to dev only runs the CI when it has the label queue: active, as the merge queue wants.
@@ -74,14 +76,14 @@ jobs:
           rustup toolchain install "$MSRV" --profile minimal
           cargo "+$MSRV" check --locked --workspace --all-features --lib --target-dir target/msrv
 
-  # The same seed must give the same maze on macOS, which is ARM, and on Windows.
+  # The same seed must give the same maze on ARM and on Windows. macOS runs every week, as its queue is long.
   platforms:
     needs: gate
     if: needs.gate.outputs.run == 'true'
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, windows-latest]
+        os: [ubuntu-24.04-arm, windows-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     defaults:
