@@ -1,0 +1,59 @@
+// criterion_group and criterion_main write public functions that cannot carry docs
+#![allow(missing_docs)]
+
+use std::time::Duration;
+
+use criterion::{
+    BenchmarkGroup, Criterion, criterion_group, criterion_main, measurement::WallTime,
+};
+use volun_core::{
+    AStar, Bfs, BidirectionalBfs, DepthFirst, Maze, NoHeuristic, Percent, Solver, SquareGrid,
+    Wilson,
+};
+
+fn measure<S: Solver<SquareGrid>>(
+    group: &mut BenchmarkGroup<'_, WallTime>,
+    name: &str,
+    maze: &Maze<SquareGrid>,
+    solver: &S,
+) {
+    group.bench_function(name, |bencher| {
+        bencher.iter(|| maze.solve(solver, maze.entry(), maze.exit()));
+    });
+}
+
+fn measure_all(criterion: &mut Criterion, name: &str, maze: &Maze<SquareGrid>) {
+    let mut group = criterion.benchmark_group(format!("solve/{name}"));
+    group.sample_size(10);
+    group.measurement_time(Duration::from_secs(5));
+    measure(&mut group, "bfs", maze, &Bfs);
+    measure(&mut group, "bidirectional-bfs", maze, &BidirectionalBfs);
+    measure(&mut group, "a-star-manhattan", maze, &AStar::manhattan());
+    measure(
+        &mut group,
+        "a-star-without-heuristic",
+        maze,
+        &AStar::new(NoHeuristic),
+    );
+    group.finish();
+}
+
+fn solvers(criterion: &mut Criterion) {
+    if let Ok(grid) = SquareGrid::new(1000, 1000)
+        && let Ok(maze) = Maze::builder(grid).generator(DepthFirst).seed(1).build()
+    {
+        measure_all(criterion, "perfect-1000x1000", &maze);
+    }
+    if let Ok(grid) = SquareGrid::new(200, 200)
+        && let Ok(maze) = Maze::builder(grid)
+            .generator(Wilson)
+            .seed(1)
+            .braid(Percent::new(50))
+            .build()
+    {
+        measure_all(criterion, "with-loops-200x200", &maze);
+    }
+}
+
+criterion_group!(benches, solvers);
+criterion_main!(benches);
