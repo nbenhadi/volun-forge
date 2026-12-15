@@ -20,7 +20,7 @@ fn at(grid: SquareGrid, x: u32, y: u32) -> CellId {
 
 /// Picks one item of a list that is made again each time it is needed. It
 /// takes one number of the generator, whatever the length is.
-fn pick<I: Iterator>(make: impl Fn() -> I, rng: &mut Rng) -> Option<I::Item> {
+pub(crate) fn pick<I: Iterator>(make: impl Fn() -> I, rng: &mut Rng) -> Option<I::Item> {
     let index = rng.index(make().count())?;
     make().nth(index)
 }

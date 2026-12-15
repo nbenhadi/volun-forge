@@ -129,14 +129,19 @@ impl Grid for Islands {
 pub struct DeadEnds;
 
 impl DeadEnds {
+    /// The number of cells that have a single passage.
+    pub fn count<G: Grid>(maze: &crate::Maze<G>) -> u32 {
+        let cells = u32::try_from(maze.grid().cell_count()).unwrap_or(0);
+        (0..cells)
+            .filter(|cell| maze.passages(CellId::new(*cell)).count() == 1)
+            .map(|_| 1)
+            .sum()
+    }
+
     /// The share of the cells that have a single passage.
     pub fn share<G: Grid>(maze: &crate::Maze<G>) -> f64 {
         let cells = u32::try_from(maze.grid().cell_count()).unwrap_or(0);
-        let dead: u32 = (0..cells)
-            .filter(|cell| maze.passages(CellId::new(*cell)).count() == 1)
-            .map(|_| 1)
-            .sum();
-        f64::from(dead) / f64::from(cells)
+        f64::from(Self::count(maze)) / f64::from(cells)
     }
 }
 
