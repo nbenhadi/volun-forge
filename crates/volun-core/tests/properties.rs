@@ -58,6 +58,44 @@ fn same_steps_by_steps_and_at_once<A: Generator<SquareGrid>>(
     Ok(())
 }
 
+#[derive(Debug, Clone)]
+struct Table {
+    cells: usize,
+    neighbors: Vec<Vec<u32>>,
+}
+
+impl Grid for Table {
+    fn cell_count(&self) -> usize {
+        self.cells
+    }
+
+    fn neighbors(&self, cell: CellId) -> impl Iterator<Item = CellId> {
+        self.neighbors
+            .get(cell.index())
+            .into_iter()
+            .flatten()
+            .copied()
+            .map(CellId::new)
+    }
+}
+
+fn tables() -> impl Strategy<Value = Table> {
+    (
+        1usize..=8,
+        proptest::collection::vec((0u32..12, 0u32..12), 0..24),
+    )
+        .prop_map(|(cells, edges)| {
+            let mut neighbors = vec![Vec::new(); 12];
+            for (a, b) in edges {
+                if a != b && !neighbors[a as usize].contains(&b) {
+                    neighbors[a as usize].push(b);
+                    neighbors[b as usize].push(a);
+                }
+            }
+            Table { cells, neighbors }
+        })
+}
+
 fn algorithms() -> impl Strategy<Value = Algorithm> {
     select(Algorithm::ALL.to_vec())
 }
@@ -192,6 +230,36 @@ proptest! {
         prop_assume!(u64::from(width) * u64::from(height) > u64::from(Limits::DEFAULT_MAX_CELLS));
         let code = ShareCode::new(algorithm, width, height, Seed::new(seed), Percent::NONE);
         prop_assert!(code.build().is_err());
+    }
+
+    #[test]
+    fn a_grid_that_breaks_the_contract_never_makes_the_library_panic(
+        table in tables(),
+        pairs in proptest::collection::vec((0u32..12, 0u32..12), 0..12),
+        seed in any::<u64>(),
+    ) {
+        let mut maze = Maze::new(table.clone());
+        for (a, b) in pairs {
+            let (a, b) = (CellId::new(a), CellId::new(b));
+            let _ = maze.open(a, b);
+            let _ = maze.is_open(b, a);
+            let _ = maze.close(a, b);
+            let _ = maze.open(b, a);
+            let _ = maze.solve(&Bfs, a, b);
+            let _ = maze.solve(&BidirectionalBfs, a, b);
+            let _ = maze.solve(&AStar::new(NoHeuristic), a, b);
+            let _ = maze.walk(a).count();
+            let _ = maze.passages(a).count();
+        }
+        let _ = maze.metrics();
+        let _ = maze.dead_ends().count();
+        let _ = maze.is_perfect();
+        let _ = maze.braid(Percent::ALL, Seed::new(seed));
+        let _ = table.is_connected();
+        let _ = table.edges().count();
+        let _ = Maze::generate(table.clone(), &DepthFirst, Seed::new(seed));
+        let _ = Maze::generate(table.clone(), &Kruskal, Seed::new(seed));
+        let _ = Maze::generate(table, &Wilson, Seed::new(seed));
     }
 
     #[test]

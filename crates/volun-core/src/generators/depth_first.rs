@@ -1,7 +1,7 @@
 use crate::cell_set::CellSet;
 use crate::{CellId, Generator, Grid, Rng, Step};
 
-use super::{pick, random_cell};
+use super::{neighbors_inside, pick, random_cell};
 
 /// The depth first search algorithm, also called the recursive backtracker.
 ///
@@ -39,10 +39,8 @@ impl<G: Grid> Generator<G> for DepthFirst {
         }
         std::iter::from_fn(move || {
             while let Some(&cell) = stack.last() {
-                let unseen = || {
-                    grid.neighbors(cell)
-                        .filter(|other| !visited.contains(*other))
-                };
+                let unseen =
+                    || neighbors_inside(grid, cell).filter(|other| !visited.contains(*other));
                 if let Some(next) = pick(unseen, &mut rng) {
                     visited.insert(next);
                     stack.push(next);
@@ -58,7 +56,7 @@ impl<G: Grid> Generator<G> for DepthFirst {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::testing::{DeadEnds, Islands, Ring, check_contract};
+    use crate::testing::{DeadEnds, Islands, Outside, Ring, check_contract};
     use crate::{Maze, Seed, SquareGrid};
 
     fn opened(width: u32, height: u32, seed: u64) -> Result<Vec<(usize, usize)>, crate::GridError> {
@@ -107,6 +105,23 @@ mod tests {
         }
         let average = total / 5.0;
         assert!(average < 0.14, "dead ends: {average}");
+        Ok(())
+    }
+
+    #[test]
+    fn a_neighbor_outside_the_grid_is_not_used() -> Result<(), Box<dyn std::error::Error>> {
+        let steps: Vec<Step> = DepthFirst
+            .steps(&Outside, Rng::new(Seed::new(1)))
+            .take(100)
+            .collect();
+        assert_eq!(steps.len(), 3);
+        assert!(
+            steps
+                .iter()
+                .all(|step| matches!(step, Step::Open(a, b) if a.index() < 4 && b.index() < 4))
+        );
+        let maze = Maze::generate(Outside, &DepthFirst, Seed::new(1))?;
+        assert!(maze.is_perfect());
         Ok(())
     }
 
