@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help check fmt lint test doc clean
+.PHONY: help check fmt lint test bench doc clean
 
 help: ## list the commands
 	@awk -F":.*## " '/^[a-z-]+:.*## /{printf "%-8s%s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -20,6 +20,9 @@ lint: ## run clippy, with and without the features
 
 test: ## run the tests with every feature
 	cargo test --locked --workspace --all-features
+
+bench: ## measure the generators and the solvers, it takes a few minutes
+	cargo bench --locked --workspace --all-features
 
 doc: ## build the documentation
 	RUSTDOCFLAGS="-D warnings" cargo doc --locked --workspace --no-deps --all-features --open

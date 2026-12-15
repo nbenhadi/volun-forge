@@ -18,3 +18,15 @@ thiserror = "2.0.21"
 
 [features]
 serde = ["dep:serde", "dep:serde_json"]
+
+[dev-dependencies]
+criterion = "0.7.0"
+proptest = "1.11.0"
+
+[[bench]]
+name = "generators"
+harness = false
+
+[[bench]]
+name = "solvers"
+harness = false

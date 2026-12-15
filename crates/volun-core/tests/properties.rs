@@ -1,0 +1,199 @@
+//! Properties that must hold for any size, seed and share, checked with random cases.
+
+use std::fmt::Display;
+
+use proptest::prelude::*;
+use proptest::sample::select;
+use proptest::test_runner::TestCaseError;
+use volun_core::{
+    AStar, Algorithm, Bfs, BidirectionalBfs, BinaryTree, CellId, DepthFirst, Generator, Grid,
+    Kruskal, Maze, NoHeuristic, Percent, RecursiveDivision, Rng, Seed, ShareCode, Sidewinder,
+    Solver, SquareGrid, Wilson,
+};
+
+fn fail<E: Display>(error: E) -> TestCaseError {
+    TestCaseError::fail(error.to_string())
+}
+
+fn perfect(
+    algorithm: Algorithm,
+    width: u32,
+    height: u32,
+    seed: u64,
+) -> Result<Maze<SquareGrid>, TestCaseError> {
+    ShareCode::new(algorithm, width, height, Seed::new(seed), Percent::NONE)
+        .build()
+        .map_err(fail)
+}
+
+fn loopy(width: u32, height: u32, seed: u64) -> Result<Maze<SquareGrid>, TestCaseError> {
+    let grid = SquareGrid::new(width, height).map_err(fail)?;
+    let mut maze = Maze::generate(grid, &Wilson, Seed::new(seed)).map_err(fail)?;
+    let mut rng = Rng::new(Seed::new(seed.wrapping_add(1)));
+    for (a, b) in grid.edges() {
+        if rng.flip() && rng.flip() {
+            maze.open(a, b).map_err(fail)?;
+        }
+    }
+    Ok(maze)
+}
+
+fn cell(grid: SquareGrid, number: u32) -> CellId {
+    CellId::new(number % (grid.width() * grid.height()))
+}
+
+fn same_steps_by_steps_and_at_once<A: Generator<SquareGrid>>(
+    generator: &A,
+    width: u32,
+    height: u32,
+    seed: u64,
+) -> Result<(), TestCaseError> {
+    let grid = SquareGrid::new(width, height).map_err(fail)?;
+    let at_once = Maze::generate(grid, generator, Seed::new(seed)).map_err(fail)?;
+    let mut by_steps = Maze::initial(grid, generator).map_err(fail)?;
+    for step in generator.steps(&grid, Rng::new(Seed::new(seed))) {
+        by_steps.apply(step).map_err(fail)?;
+    }
+    prop_assert_eq!(at_once, by_steps);
+    Ok(())
+}
+
+fn algorithms() -> impl Strategy<Value = Algorithm> {
+    select(Algorithm::ALL.to_vec())
+}
+
+proptest! {
+    #[test]
+    fn every_generator_makes_a_perfect_maze(
+        algorithm in algorithms(),
+        width in 1u32..=24,
+        height in 1u32..=24,
+        seed in any::<u64>(),
+    ) {
+        prop_assert!(perfect(algorithm, width, height, seed)?.is_perfect());
+    }
+
+    #[test]
+    fn the_same_seed_gives_the_same_maze(
+        algorithm in algorithms(),
+        width in 1u32..=24,
+        height in 1u32..=24,
+        seed in any::<u64>(),
+    ) {
+        prop_assert_eq!(perfect(algorithm, width, height, seed)?, perfect(algorithm, width, height, seed)?);
+    }
+
+    #[test]
+    fn the_steps_one_by_one_give_the_maze_at_once(
+        width in 1u32..=20,
+        height in 1u32..=20,
+        seed in any::<u64>(),
+    ) {
+        same_steps_by_steps_and_at_once(&BinaryTree, width, height, seed)?;
+        same_steps_by_steps_and_at_once(&Sidewinder, width, height, seed)?;
+        same_steps_by_steps_and_at_once(&DepthFirst, width, height, seed)?;
+        same_steps_by_steps_and_at_once(&Wilson, width, height, seed)?;
+        same_steps_by_steps_and_at_once(&Kruskal, width, height, seed)?;
+        same_steps_by_steps_and_at_once(&RecursiveDivision, width, height, seed)?;
+    }
+
+    #[test]
+    fn the_solvers_find_paths_of_the_same_length_in_a_maze_with_loops(
+        width in 2u32..=20,
+        height in 2u32..=20,
+        seed in any::<u64>(),
+        from in any::<u32>(),
+        to in any::<u32>(),
+    ) {
+        let maze = loopy(width, height, seed)?;
+        let (from, to) = (cell(*maze.grid(), from), cell(*maze.grid(), to));
+        let lengths = [
+            Bfs.solve(&maze, from, to),
+            BidirectionalBfs.solve(&maze, from, to),
+            AStar::manhattan().solve(&maze, from, to),
+            AStar::new(NoHeuristic).solve(&maze, from, to),
+        ]
+        .map(|solution| solution.path().map(<[CellId]>::to_vec));
+        let first = lengths[0].clone().ok_or_else(|| fail("a maze with loops is connected"))?;
+        prop_assert_eq!(first.first(), Some(&from));
+        prop_assert_eq!(first.last(), Some(&to));
+        prop_assert!(first.windows(2).all(|pair| maze.is_open(pair[0], pair[1])));
+        for path in lengths {
+            let path = path.ok_or_else(|| fail("a maze with loops is connected"))?;
+            prop_assert_eq!(path.len(), first.len());
+            prop_assert!(path.windows(2).all(|pair| maze.is_open(pair[0], pair[1])));
+        }
+    }
+
+    #[test]
+    fn the_braid_never_closes_a_passage_or_breaks_the_connection(
+        algorithm in algorithms(),
+        width in 2u32..=20,
+        height in 2u32..=20,
+        seed in any::<u64>(),
+        percent in 0u8..=100,
+        braid_seed in any::<u64>(),
+    ) {
+        let before = perfect(algorithm, width, height, seed)?;
+        let mut maze = before.clone();
+        maze.braid(Percent::new(percent), Seed::new(braid_seed)).map_err(fail)?;
+        let cells = usize::try_from(width * height).map_err(fail)?;
+        prop_assert_eq!(maze.walk(CellId::new(0)).count(), cells);
+        prop_assert!(maze.passage_count() >= before.passage_count());
+        prop_assert!(maze.dead_ends().count() <= before.dead_ends().count());
+        for a in (0..width * height).map(CellId::new) {
+            prop_assert!(before.passages(a).all(|b| maze.is_open(a, b)));
+        }
+    }
+
+    #[test]
+    fn a_braid_of_all_leaves_no_dead_end_when_every_cell_has_two_neighbors(
+        algorithm in algorithms(),
+        width in 2u32..=20,
+        height in 2u32..=20,
+        seed in any::<u64>(),
+    ) {
+        let mut maze = perfect(algorithm, width, height, seed)?;
+        maze.braid(Percent::ALL, Seed::new(seed)).map_err(fail)?;
+        prop_assert_eq!(maze.dead_ends().count(), 0);
+    }
+
+    #[test]
+    fn a_share_code_goes_and_comes_back(
+        algorithm in algorithms(),
+        width in any::<u32>(),
+        height in any::<u32>(),
+        seed in any::<u64>(),
+        percent in 0u8..=100,
+    ) {
+        let code = ShareCode::new(algorithm, width, height, Seed::new(seed), Percent::new(percent));
+        let text = code.to_string();
+        prop_assert_eq!(text.parse::<ShareCode>().map_err(fail)?, code);
+        prop_assert_eq!(text.to_uppercase().parse::<ShareCode>().map_err(fail)?, code);
+    }
+
+    #[test]
+    fn the_difficulty_is_from_zero_to_a_hundred(
+        width in 1u32..=24,
+        height in 1u32..=24,
+        seed in any::<u64>(),
+    ) {
+        let metrics = loopy(width, height, seed)?.metrics();
+        let difficulty = metrics.difficulty().ok_or_else(|| fail("a maze with loops is connected"))?;
+        prop_assert!(difficulty <= 100);
+    }
+}
+
+#[cfg(feature = "serde")]
+proptest! {
+    #[test]
+    fn the_json_goes_and_comes_back(
+        width in 1u32..=24,
+        height in 1u32..=24,
+        seed in any::<u64>(),
+    ) {
+        let maze = loopy(width, height, seed)?;
+        prop_assert_eq!(Maze::from_json(&maze.to_json().map_err(fail)?).map_err(fail)?, maze.clone());
+        prop_assert_eq!(Maze::from_json(&maze.to_json_pretty().map_err(fail)?).map_err(fail)?, maze);
+    }
+}
