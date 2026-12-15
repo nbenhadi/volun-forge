@@ -11,6 +11,7 @@ mod grid;
 #[cfg(feature = "serde")]
 mod json;
 mod maze;
+mod metrics;
 mod percent;
 mod rng;
 mod share_code;

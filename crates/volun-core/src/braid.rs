@@ -24,11 +24,7 @@ impl<G: Grid> Maze<G> {
             return Ok(opened);
         }
         let mut rng = Rng::new(seed);
-        let dead_ends: Vec<CellId> = (0..self.grid().cell_count())
-            .filter_map(|cell| u32::try_from(cell).ok())
-            .map(CellId::new)
-            .filter(|cell| self.passages(*cell).count() == 1)
-            .collect();
+        let dead_ends: Vec<CellId> = self.dead_ends().collect();
         for cell in dead_ends {
             if self.passages(cell).count() != 1 {
                 continue;
