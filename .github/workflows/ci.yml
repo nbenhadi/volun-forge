@@ -1,3 +1,5 @@
+# The actions of other people are pinned by the hash of a commit, with the version in a comment.
+# A tag can be moved to other code, a hash cannot. Dependabot updates them.
 name: CI
 
 on:
@@ -26,7 +28,7 @@ jobs:
     env:
       CARGO_TERM_COLOR: always
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install the Rust toolchain
         if: hashFiles('Cargo.toml') != ''
@@ -36,7 +38,7 @@ jobs:
 
       - name: Cache the build
         if: hashFiles('Cargo.toml') != ''
-        uses: Swatinem/rust-cache@v2
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
 
       - name: Format
         if: hashFiles('Cargo.toml') != ''
