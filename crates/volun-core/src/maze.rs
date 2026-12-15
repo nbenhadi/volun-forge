@@ -166,6 +166,9 @@ impl<G: Grid> Maze<G> {
     }
 
     /// Returns the cells that can be reached from `cell` in one step.
+    ///
+    /// Every cell it gives is in the grid, because a passage is only opened between cells of the grid.
+    /// The solvers rely on it to index their lists.
     pub fn passages(&self, cell: CellId) -> impl Iterator<Item = CellId> {
         let open = self.passages.get(cell.index()).copied().unwrap_or(0);
         self.grid
@@ -242,6 +245,9 @@ impl<G: Grid> Maze<G> {
     }
 
     fn bits(grid: &G, a: CellId, b: CellId) -> Result<(u8, u8), MazeError> {
+        if !grid.contains(a) || !grid.contains(b) {
+            return Err(MazeError::NotNeighbors);
+        }
         let from = Self::bit(grid, a, b).ok_or(MazeError::NotNeighbors)?;
         let back = Self::bit(grid, b, a).ok_or(MazeError::NotNeighbors)?;
         Ok((from, back))
@@ -282,7 +288,7 @@ impl<G: Grid> Iterator for Walk<'_, G> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::testing::{Chain, OpenAll};
+    use crate::testing::{Chain, OpenAll, Outside};
     use crate::{GridError, SquareGrid};
 
     fn id(index: u32) -> CellId {
@@ -497,6 +503,33 @@ mod tests {
         assert_eq!(maze.set_exit(id(12)), Err(MazeError::OutsideGrid));
         assert_eq!((maze.entry(), maze.exit()), (id(0), id(11)));
         Ok(())
+    }
+
+    #[test]
+    fn a_passage_to_a_cell_outside_the_grid_is_an_error_and_not_a_panic() {
+        let mut maze = Maze::new(Outside);
+        assert_eq!(maze.open(id(0), id(9)), Err(MazeError::NotNeighbors));
+        assert_eq!(maze.open(id(9), id(0)), Err(MazeError::NotNeighbors));
+        assert_eq!(maze.close(id(0), id(9)), Err(MazeError::NotNeighbors));
+        assert!(!maze.is_open(id(0), id(9)));
+        assert!(!maze.is_open(id(9), id(0)));
+        assert_eq!(maze.passage_count(), 0);
+    }
+
+    #[test]
+    fn a_neighbor_outside_the_grid_does_not_stop_the_good_passages() {
+        let mut maze = Maze::new(Outside);
+        assert_eq!(maze.open(id(0), id(1)), Ok(()));
+        assert_eq!(indexes(maze.passages(id(0))), [1]);
+        assert_eq!(indexes(maze.walk(id(0))), [0, 1]);
+    }
+
+    #[test]
+    fn a_maze_that_starts_open_on_a_grid_that_breaks_the_contract_is_an_error() {
+        assert!(matches!(
+            Maze::initial(Outside, &OpenAll),
+            Err(MazeError::NotNeighbors)
+        ));
     }
 
     #[test]

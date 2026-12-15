@@ -264,3 +264,25 @@ pub fn check_solver_contract<S: crate::Solver<crate::SquareGrid>>(
     assert_eq!(outside.path(), None);
     Ok(())
 }
+
+/// A grid that breaks the contract: it has the four cells of a chain, and it also gives a neighbor
+/// that is not in the grid.
+pub struct Outside;
+
+impl Grid for Outside {
+    fn cell_count(&self) -> usize {
+        4
+    }
+
+    fn neighbors(&self, cell: CellId) -> impl Iterator<Item = CellId> {
+        let neighbors: &[u32] = match cell.index() {
+            0 => &[1, 9],
+            1 => &[0, 2],
+            2 => &[1, 3],
+            3 => &[2],
+            9 => &[0],
+            _ => &[],
+        };
+        neighbors.iter().copied().map(CellId::new)
+    }
+}
