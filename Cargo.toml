@@ -7,6 +7,9 @@ edition = "2024"
 rust-version = "1.88"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/nbenhadi/volun-forge"
+readme = "README.md"
+keywords = ["maze", "labyrinth", "procedural", "generator", "solver"]
+categories = ["algorithms", "game-development"]
 publish = false
 
 [workspace.dependencies]
