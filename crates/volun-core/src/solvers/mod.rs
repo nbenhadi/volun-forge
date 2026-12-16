@@ -1,4 +1,8 @@
-//! The algorithms that solve a maze, all of them behind the trait `Solver`.
+//! The algorithms that solve a maze, all of them behind the trait
+//! [`Solver`](crate::Solver).
+//!
+//! Each one gives the path and the cells it visited, so the search can be
+//! shown. Run one with [`Maze::solve`](crate::Maze::solve).
 
 mod a_star;
 mod bidirectional_breadth_first;
@@ -23,8 +27,9 @@ fn trace(parents: &[Option<CellId>], end: CellId) -> Vec<CellId> {
     path
 }
 
-/// Answers the searches that need no search: a cell that is not in the grid, which has nothing to
-/// visit and no path, and a cell to itself, which is its own path.
+/// Answers the searches that need no search: a cell that is not in the grid,
+/// which has nothing to visit and no path, and a cell to itself, which is its
+/// own path.
 fn trivial<G: Grid>(maze: &Maze<G>, from: CellId, to: CellId) -> Option<Solution> {
     let grid = maze.grid();
     if !grid.contains(from) || !grid.contains(to) {

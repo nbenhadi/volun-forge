@@ -8,13 +8,16 @@ use crate::cell_set::CellSet;
 /// A grid must keep this contract:
 ///
 /// - Its cells are numbered from 0 to one less than `cell_count`.
-/// - The neighbors of a cell are cells of the grid, and a cell is not its own neighbor.
+/// - The neighbors of a cell are cells of the grid, and a cell is not its own
+///   neighbor.
 /// - If a cell is a neighbor of another, the other is a neighbor of it.
-/// - The order of the neighbors of a cell never changes, and there are at most eight.
+/// - The order of the neighbors of a cell never changes, and there are at most
+///   eight.
 ///
-/// The library does not panic if a grid breaks the contract. A neighbor outside of the grid is left
-/// out, and a passage to it is an error. The results are not right, though, and [`Wilson`](crate::generators::Wilson)
-/// may not end on a grid whose neighbors do not go both ways.
+/// The library does not panic if a grid breaks the contract. A neighbor outside
+/// of the grid is left out, and a passage to it is an error. The results are
+/// not right, though, and an algorithm may not end on a grid whose neighbors do
+/// not go both ways.
 pub trait Grid {
     /// Returns the number of cells.
     ///

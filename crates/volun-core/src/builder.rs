@@ -9,47 +9,32 @@ pub struct NotSet;
 /// Makes a maze step by step. It is made with [`Maze::builder`].
 ///
 /// The generator and the seed are required. The builder only has `build` once
-/// it has both, and the compiler says so if one is missing:
+/// it has both, and the compiler says so if one is missing.
 ///
-/// ```compile_fail
-/// use volun_core::{Maze, SquareGrid};
-///
-/// let grid = SquareGrid::new(3, 3).unwrap();
-/// Maze::builder(grid).seed(42).build();
-/// ```
-///
-/// ```compile_fail
-/// use volun_core::{Generator, Grid, Maze, Rng, SquareGrid, Step};
-/// # struct Chain;
-/// # impl<G: Grid> Generator<G> for Chain {
-/// #     fn steps(&self, _: &G, _: Rng) -> impl Iterator<Item = Step> { std::iter::empty() }
-/// # }
-///
-/// let grid = SquareGrid::new(3, 3).unwrap();
-/// Maze::builder(grid).generator(Chain).build();
-/// ```
+/// # Examples
 ///
 /// ```
-/// use volun_core::{CellId, Generator, Grid, Maze, Rng, SquareGrid, Step};
-///
-/// struct Chain;
-///
-/// impl<G: Grid> Generator<G> for Chain {
-///     fn steps(&self, grid: &G, _rng: Rng) -> impl Iterator<Item = Step> {
-///         let cells = u32::try_from(grid.cell_count()).unwrap_or(0);
-///         (1..cells)
-///             .map(|next| (CellId::new(next - 1), CellId::new(next)))
-///             .filter(move |(a, b)| grid.neighbors(*a).any(|other| other == *b))
-///             .map(|(a, b)| Step::Open(a, b))
-///     }
-/// }
+/// use volun_core::generators::DepthFirst;
+/// use volun_core::{CellId, Maze, SquareGrid};
 ///
 /// let maze = Maze::builder(SquareGrid::new(40, 30)?)
-///     .generator(Chain)
+///     .generator(DepthFirst)
 ///     .seed(42)
 ///     .build()?;
 /// assert_eq!(maze.exit(), CellId::new(40 * 30 - 1));
 /// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+///
+/// Without the seed, it does not compile:
+///
+/// ```compile_fail
+/// use volun_core::generators::DepthFirst;
+/// use volun_core::{Maze, SquareGrid};
+///
+/// # fn main() -> Result<(), volun_core::GridError> {
+/// Maze::builder(SquareGrid::new(3, 3)?).generator(DepthFirst).build();
+/// # Ok(())
+/// # }
 /// ```
 #[derive(Debug, Clone)]
 pub struct MazeBuilder<G: Grid, A, S> {

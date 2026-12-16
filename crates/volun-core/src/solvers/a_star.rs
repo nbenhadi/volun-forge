@@ -45,7 +45,7 @@ impl<G: Grid> Heuristic<G> for NoHeuristic {
 /// counting the steps already taken and a guess of the steps left.
 ///
 /// It finds a path with the fewest steps if the heuristic is right. With
-/// [`Manhattan`] it looks at far fewer cells than [`BreadthFirst`](crate::solvers::BreadthFirst) when the
+/// [`Manhattan`] it looks at fewer cells than with [`NoHeuristic`] when the
 /// goal is in the open.
 ///
 /// It keeps the steps already taken apart from the guess. Cells with the same

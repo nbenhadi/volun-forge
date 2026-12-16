@@ -8,14 +8,10 @@ use super::at;
 /// Recursive division: it starts with no walls and divides the maze in two
 /// with a wall that has a single gap, then does the same with each half.
 ///
-/// It is the only generator that puts walls up and does not take them down.
-/// For that, it starts with every passage open. Each wall goes across the
-/// longest side of its chamber, and a square chamber flips a coin, so the
-/// chambers do not turn into long thin strips. Its mazes have a mark: long
-/// straight walls, which look like rooms.
-///
-/// A chamber takes one number of the generator for the place of the wall and
-/// one for the gap, and one more flip when it is square.
+/// It puts walls up and does not take them down, so it starts with every
+/// passage open. Each wall goes across the longest side of its chamber, and a
+/// square chamber flips a coin, so the chambers do not turn into long thin
+/// strips. Its mazes have a mark: long straight walls, which look like rooms.
 ///
 /// ```
 /// use volun_core::{Maze, SquareGrid};

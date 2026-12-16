@@ -3,24 +3,19 @@ use crate::{CellId, Grid, Maze};
 
 /// What can be measured in a maze.
 ///
-/// The difficulty is a whole number from 0 to 100, made of three terms that
-/// are each worked out from 0 to 100, with whole numbers only:
+/// The difficulty is a whole number from 0 to 100: four tenths of the length,
+/// four tenths of the forks and two tenths of the dead ends, rounded down.
+/// Each term goes from 0 to 100, in whole numbers:
 ///
 /// - The length: the steps of the shortest path against half of the cells.
-///   A path that crosses half of the maze or more has 100.
-/// - The forks: the cells of the path where there is more than one way on,
-///   against the steps. A fork at every step has 100. The entry is a fork if it
-///   has two passages or more, and any other cell if it has three or more.
+/// - The forks: the cells of the path with more than one way on, against the
+///   steps. The entry is a fork with two passages or more, any other cell with
+///   three or more.
 /// - The dead ends: the cells with a single passage against 40 percent of the
-///   cells. A maze with 40 percent of dead ends or more has 100.
+///   cells.
 ///
-/// The difficulty is four tenths of the length, four tenths of the forks and
-/// two tenths of the dead ends, rounded down. It does not go down when the
-/// path is longer, when it has more forks or when there are more dead ends.
-/// A maze with no path from the entry to the exit has no difficulty.
-///
-/// The formula is part of the contract of the library: a change in it changes
-/// the level of a maze.
+/// A maze with no path from the entry to the exit has no difficulty. The
+/// formula is part of the contract, so changing it changes the level of a maze.
 ///
 /// ```
 /// use volun_core::{Maze, SquareGrid};

@@ -1,5 +1,4 @@
-# The actions of other people are pinned by the hash of a commit, with the version in a comment.
-# A tag can be moved to other code, a hash cannot. Dependabot updates them.
+# Actions of other people are pinned by commit hash, because a tag can be moved. Dependabot updates them.
 name: CI
 
 on:
@@ -12,8 +11,7 @@ on:
 permissions:
   contents: read
 
-# There is no concurrency group on purpose. A run that is cancelled leaves a job ci that is cancelled,
-# and the merge queue reads that as a failure, even when a later run is fine.
+# No concurrency group, because a cancelled run leaves a cancelled job ci, which the merge queue reads as a failure.
 
 env:
   CARGO_TERM_COLOR: always
@@ -21,8 +19,7 @@ env:
   CARGO_PROFILE_DEV_DEBUG: 0
 
 jobs:
-  # A pull request to dev only runs the CI when it has the label queue: active, as the merge queue wants.
-  # A pull request that only changes documentation skips it. The job ci is skipped too, and the queue takes that as good.
+  # Runs only with the label queue: active and not for a docs-only change, whose skipped job ci the queue takes as good.
   gate:
     runs-on: ubuntu-latest
     timeout-minutes: 2
@@ -65,7 +62,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install the Rust toolchain
         run: |
@@ -112,7 +110,8 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install the Rust toolchain
         run: |
@@ -136,7 +135,8 @@ jobs:
       WASMTIME_SHA256: 8c811009ab8a6eb455848db88de26b4f907fda6369327eb8f836e2c1c05f48f8
       CARGO_TARGET_WASM32_WASIP1_RUNNER: wasmtime
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install the Rust toolchain and the target
         run: |

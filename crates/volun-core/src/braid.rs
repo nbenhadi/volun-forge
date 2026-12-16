@@ -5,11 +5,8 @@ impl<G: Grid> Maze<G> {
     /// Turns a share of the dead ends into loops, by opening one more passage
     /// from each of them, and gives the passages it opened.
     ///
-    /// It goes over the dead ends by cell. For each one that still is a dead
-    /// end it takes one number of the generator to see if it is in the share,
-    /// and if so one more to choose the passage. A dead end prefers to join
-    /// another dead end, so a single passage can fix two of them. A share of
-    /// none changes nothing and takes no number.
+    /// A dead end prefers to join another dead end, so a single passage can
+    /// fix two of them. A share of none changes nothing.
     ///
     /// A passage is never closed, so a maze that is connected stays connected.
     /// A cell that has a single neighbor in the grid stays a dead end.

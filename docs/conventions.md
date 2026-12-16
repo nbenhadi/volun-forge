@@ -38,7 +38,7 @@ Every public item has a `///` comment. The reader is the person who uses the lib
 | Module | Yes | What it groups and when to use it | No | |
 | Type or trait | Yes | What it stands for and what it guarantees | Yes | `# Implementing` for a trait |
 | Function or method | Yes | Only when the name is not enough | Only the main ones | `# Errors` and `# Panics` when they apply |
-| Algorithm | Yes | What it does, the mark of its mazes, its cost | Yes | `# Stability` |
+| Algorithm | Yes | What it does, the mark of its mazes, its cost | Yes | |
 | Variant, field and constant | One line | | No | |
 | Private item | No | A `//` comment only when there is a hidden reason | No | |
 | Test | Never | The name of the test is the sentence | | |
@@ -46,10 +46,11 @@ Every public item has a `///` comment. The reader is the person who uses the lib
 How to write it:
 
 - The first line is one sentence in the third person and the present: "Returns", "Makes", "Creates". It ends with a period and fits in one line.
-- The order of the sections is the summary, the body, `# Examples`, `# Errors`, `# Panics`, `# Safety`, `# Stability`.
+- The order of the sections is the summary, the body, `# Examples`, `# Errors`, `# Panics`, `# Safety`.
 - `# Errors` lists each variant and when it happens. The messages of an error are in English, in lower case and with no final period.
-- `# Stability` says that the same seed and the same options give the same maze on every platform, and that changing it is a breaking change.
+- The stability of the results is said once, in `# Implementing` of the trait `Generator` or `Solver`, and an algorithm does not repeat it.
 - An algorithm says its cost in plain words, such as "visits each cell once".
+- A doc does not name another algorithm and does not compare. No "the fastest", "the only" or "more than", because a new algorithm would make it false.
 - A trait says what the one who implements it must do and what happens if it does not.
 - What depends on a feature says so: "Available with the feature `serde`".
 - Links use brackets, such as [`Maze`] or [`Maze::walk`]. A URL is only in a `# References` section, with the name of the source.

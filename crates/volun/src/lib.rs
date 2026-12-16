@@ -1,3 +1,6 @@
-//! A fast, modular maze library. Generate, solve and change mazes over time.
+//! Mazes, grids, generators, solvers and metrics.
+//!
+//! This crate re-exports everything from `volun-core`, where the
+//! documentation of each item is.
 
 pub use volun_core::*;
