@@ -1,0 +1,34 @@
+name: Task
+description: A piece of work for the project
+title: "chore: "
+labels: ["type: chore"]
+body:
+  - type: textarea
+    id: why
+    attributes:
+      label: Why
+      description: The problem or the goal.
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What
+      description: What will be done.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: A list that says when it is done.
+      placeholder: "- [ ] "
+    validations:
+      required: true
+  - type: textarea
+    id: out-of-scope
+    attributes:
+      label: Out of scope
+      description: What this task does not do.
+    validations:
+      required: true

@@ -1,0 +1,24 @@
+name: Feature request
+description: Suggest something new
+title: "feat: "
+labels: ["type: feature"]
+body:
+  - type: textarea
+    id: motivation
+    attributes:
+      label: Motivation
+      description: The problem you have, before any solution.
+    validations:
+      required: true
+  - type: textarea
+    id: guide
+    attributes:
+      label: Guide-level explanation
+      description: How you would use it, as if it already existed.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives
+      description: Other ways to solve the problem, and why this one is better.
