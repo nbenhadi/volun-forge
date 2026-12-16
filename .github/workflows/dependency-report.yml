@@ -1,0 +1,49 @@
+name: Dependency report
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+env:
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - id: lock
+        name: Look for Cargo.lock
+        run: echo "found=$(test -f Cargo.lock && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+      - name: Install cargo-audit and cargo-deny
+        if: steps.lock.outputs.found == 'true'
+        uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
+        with:
+          tool: cargo-audit,cargo-deny
+
+      - name: Audit the advisories of RustSec
+        if: steps.lock.outputs.found == 'true'
+        run: cargo audit --json > audit.json || true
+
+      - name: Check the advisories, the licenses, the bans and the sources
+        if: steps.lock.outputs.found == 'true'
+        run: cargo deny --locked --format json check 2> deny.jsonl || true
+
+      - name: Build the report
+        if: steps.lock.outputs.found == 'true'
+        run: scripts/deps_report.sh audit.json deny.jsonl | tee report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Update the issue, and comment only when the result changed
+        if: steps.lock.outputs.found == 'true'
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: scripts/deps_issue.sh report.md "$RUN_URL"
