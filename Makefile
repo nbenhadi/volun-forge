@@ -1,8 +1,8 @@
 .DEFAULT_GOAL := help
-.PHONY: help check fmt lint test bench doc clean
+.PHONY: help check fmt lint test bench bench-report doc clean
 
 help: ## list the commands
-	@awk -F":.*## " '/^[a-z-]+:.*## /{printf "%-8s%s\n", $$1, $$2}' $(MAKEFILE_LIST)
+	@awk -F":.*## " '/^[a-z-]+:.*## /{printf "%-14s%s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
 check: ## format, lint, tests and docs, with and without the features, the same as the CI
 	cargo fmt --all --check
@@ -23,6 +23,10 @@ test: ## run the tests with every feature
 
 bench: ## measure the generators and the solvers, it takes a few minutes
 	cargo bench --locked --workspace --all-features
+
+bench-report: bench ## write the results of the benchmarks to docs/generated
+	mkdir -p docs/generated
+	scripts/bench_report.sh > docs/generated/bench.md
 
 doc: ## build the documentation
 	RUSTDOCFLAGS="-D warnings" cargo doc --locked --workspace --no-deps --all-features --open

@@ -3,3 +3,4 @@
 *.png binary
 *.wasm binary
 _old/** linguist-vendored
+docs/generated/** linguist-generated
