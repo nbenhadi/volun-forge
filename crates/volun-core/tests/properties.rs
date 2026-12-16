@@ -267,6 +267,18 @@ proptest! {
     }
 
     #[test]
+    fn any_text_is_a_share_code_or_an_error(text in any::<String>()) {
+        let _ = text.parse::<ShareCode>();
+    }
+
+    #[test]
+    fn a_text_that_looks_like_a_share_code_never_panics(text in "[vV][fF0-9]{0,2}-[a-z-]{0,20}-?[0-9x-]{0,20}-?b?[0-9]{0,4}") {
+        if let Ok(code) = text.parse::<ShareCode>() {
+            let _ = code.build_with_limits(Limits::new().with_max_cells(1_000));
+        }
+    }
+
+    #[test]
     fn the_difficulty_is_from_zero_to_a_hundred(
         width in 1u32..=24,
         height in 1u32..=24,
@@ -289,5 +301,29 @@ proptest! {
         let maze = loopy(width, height, seed)?;
         prop_assert_eq!(Maze::from_json(&maze.to_json().map_err(fail)?).map_err(fail)?, maze.clone());
         prop_assert_eq!(Maze::from_json(&maze.to_json_pretty().map_err(fail)?).map_err(fail)?, maze);
+    }
+
+    #[test]
+    fn any_text_is_a_maze_or_an_error(text in any::<String>()) {
+        let _ = Maze::from_json_with_limits(&text, Limits::new().with_max_cells(1_000));
+    }
+
+    #[test]
+    fn a_json_that_is_cut_or_changed_never_panics(
+        width in 1u32..=8,
+        height in 1u32..=8,
+        seed in any::<u64>(),
+        cut in any::<prop::sample::Index>(),
+        replacement in any::<char>(),
+    ) {
+        let json = loopy(width, height, seed)?.to_json().map_err(fail)?;
+        let limits = Limits::new().with_max_cells(1_000);
+        let at = cut.index(json.len() + 1);
+        let _ = Maze::from_json_with_limits(json.get(..at).unwrap_or(""), limits);
+        let changed: String = json
+            .char_indices()
+            .map(|(index, found)| if index == at { replacement } else { found })
+            .collect();
+        let _ = Maze::from_json_with_limits(&changed, limits);
     }
 }
