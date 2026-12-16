@@ -8,8 +8,9 @@ dev         integration, receives pull requests from work branches
 feat/*      new feature
 fix/*       non-urgent bug fix
 hotfix/*    urgent production fix, branches from main
-chore/*     maintenance, dependencies, configuration
+chore/*     maintenance, dependencies, configuration, refactor, test, perf and ci
 docs/*      documentation only
+release/*   preparation of a release
 ```
 
 Rules:
@@ -41,7 +42,7 @@ chore: update dependencies
 ## Pull requests
 
 1. Branch from `dev` (or `main` for a hotfix).
-2. Write or update the tests and the documentation of your change.
+2. Write or update the tests and the documentation of your change, following [docs/conventions.md](docs/conventions.md).
 3. Run the checks locally.
 4. Open a pull request that targets `dev` and links its issue.
 5. Add the label `queue` when it is ready. The merge queue merges pull requests one at a time and sets the priority with the `priority:` labels.
