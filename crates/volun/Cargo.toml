@@ -1,11 +1,15 @@
 [package]
 name = "volun"
 version = "0.0.0"
-description = "A fast, modular maze library. Generate, solve and change mazes over time."
+description = "Mazes, grids, generators, solvers and metrics."
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+documentation = "https://docs.rs/volun"
 publish.workspace = true
 
 [features]
