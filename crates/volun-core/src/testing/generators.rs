@@ -1,6 +1,6 @@
 use crate::{CellId, Generator, Grid, Rng, Step};
 
-pub struct Chain;
+pub(crate) struct Chain;
 
 impl<G: Grid> Generator<G> for Chain {
     fn steps(&self, grid: &G, _rng: Rng) -> impl Iterator<Item = Step> {
@@ -12,7 +12,7 @@ impl<G: Grid> Generator<G> for Chain {
     }
 }
 
-pub struct Shuffled;
+pub(crate) struct Shuffled;
 
 impl<G: Grid> Generator<G> for Shuffled {
     fn steps(&self, grid: &G, mut rng: Rng) -> impl Iterator<Item = Step> {
@@ -22,7 +22,7 @@ impl<G: Grid> Generator<G> for Shuffled {
     }
 }
 
-pub struct OpenAll;
+pub(crate) struct OpenAll;
 
 impl<G: Grid> Generator<G> for OpenAll {
     fn steps(&self, _grid: &G, _rng: Rng) -> impl Iterator<Item = Step> {
@@ -34,7 +34,7 @@ impl<G: Grid> Generator<G> for OpenAll {
     }
 }
 
-pub struct Coin;
+pub(crate) struct Coin;
 
 impl<G: Grid> Generator<G> for Coin {
     fn steps(&self, grid: &G, mut rng: Rng) -> impl Iterator<Item = Step> {
@@ -44,7 +44,7 @@ impl<G: Grid> Generator<G> for Coin {
     }
 }
 
-pub struct Broken;
+pub(crate) struct Broken;
 
 impl<G: Grid> Generator<G> for Broken {
     fn steps(&self, _grid: &G, _rng: Rng) -> impl Iterator<Item = Step> {
