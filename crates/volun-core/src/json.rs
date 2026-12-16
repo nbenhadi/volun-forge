@@ -71,13 +71,11 @@ impl Maze<SquareGrid> {
 
     /// Writes the maze as JSON, in one line.
     ///
-    /// The text has the number of the format, the version of the library that
-    /// wrote it, a block that describes the grid, the entry, the exit and the
-    /// open passages as pairs of cells, with the smaller cell first and in
-    /// order. The same maze always gives the same text.
+    /// The text has the number of the format, the version of the library, the
+    /// grid, the entry, the exit and the open passages as ordered pairs of
+    /// cells. The same maze always gives the same text.
     ///
-    /// Only the number of the format says if a file can be read. The version
-    /// of the library only says who wrote it.
+    /// Only the number of the format says if a file can be read.
     ///
     /// ```
     /// use volun_core::{Maze, SquareGrid};

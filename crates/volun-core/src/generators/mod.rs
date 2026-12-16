@@ -1,4 +1,9 @@
-//! The algorithms that make a maze, all of them behind the trait `Generator`.
+//! The algorithms that make a maze, all of them behind the trait
+//! [`Generator`](crate::Generator).
+//!
+//! Each algorithm leaves its own mark on its mazes, which its documentation
+//! describes. Run one with [`Maze::builder`](crate::Maze::builder) or
+//! [`Maze::generate`](crate::Maze::generate).
 
 mod binary_tree;
 mod depth_first;
@@ -27,8 +32,8 @@ pub(crate) fn pick<I: Iterator>(make: impl Fn() -> I, rng: &mut Rng) -> Option<I
     make().nth(index)
 }
 
-/// Gives the neighbors of a cell that are in the grid, and leaves out any other that a grid that
-/// breaks its contract could give.
+/// Gives the neighbors of a cell that are in the grid, and leaves out any other
+/// that a grid that breaks its contract could give.
 pub(crate) fn neighbors_inside<G: Grid>(grid: &G, cell: CellId) -> impl Iterator<Item = CellId> {
     grid.neighbors(cell)
         .filter(move |other| grid.contains(*other))

@@ -11,9 +11,7 @@ use super::{neighbors_inside, pick, random_cell};
 /// Its mazes have a mark: long winding corridors and few dead ends, around a
 /// tenth of the cells in a square grid.
 ///
-/// It works with any grid. The cells it cannot reach are left closed. It takes
-/// one number of the generator for the first cell, and one for each passage it
-/// opens. Going back takes none.
+/// It works with any grid. The cells it cannot reach are left closed.
 ///
 /// ```
 /// use volun_core::{Maze, SquareGrid};

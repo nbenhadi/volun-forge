@@ -1,4 +1,31 @@
 //! Mazes, grids, generators, solvers and metrics.
+//!
+//! It is for programs that need a maze, such as games and tools. The same seed
+//! and the same options give the same maze on every platform.
+//!
+//! - [`generators`] has the algorithms that make a maze.
+//! - [`solvers`] has the algorithms that find a path.
+//! - [`Maze`] holds a maze, and [`Metrics`] measures it.
+//!
+//! # Examples
+//!
+//! ```
+//! use volun_core::generators::DepthFirst;
+//! use volun_core::solvers::BreadthFirst;
+//! use volun_core::{Maze, SquareGrid};
+//!
+//! let maze = Maze::builder(SquareGrid::new(20, 10)?)
+//!     .generator(DepthFirst)
+//!     .seed(42)
+//!     .build()?;
+//! let solution = maze.solve(&BreadthFirst, maze.entry(), maze.exit());
+//! assert!(solution.path().is_some());
+//! # Ok::<(), Box<dyn std::error::Error>>(())
+//! ```
+//!
+//! # Features
+//!
+//! - `serde`: writes a maze as JSON and reads it back.
 
 mod ascii;
 mod braid;

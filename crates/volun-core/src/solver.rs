@@ -34,45 +34,36 @@ impl Solution {
 /// The solution keeps the cells the solver visited as well as the path, so a
 /// caller can show how the search went.
 ///
-/// The grid is a parameter of the trait, as it is in [`Generator`](crate::Generator).
-/// A solver that works with any grid is written for every `G`, and one that
-/// needs the coordinates of a square grid is written for
-/// [`SquareGrid`](crate::SquareGrid) alone.
+/// # Examples
 ///
 /// ```
-/// use volun_core::{CellId, Generator, Grid, Maze, Rng, Seed, Solution, Solver, SquareGrid, Step};
+/// use volun_core::generators::DepthFirst;
+/// use volun_core::{CellId, Grid, Maze, Solution, Solver, SquareGrid};
 ///
-/// struct Chain;
+/// /// Finds a path only between two cells that touch.
+/// struct Adjacent;
 ///
-/// impl<G: Grid> Generator<G> for Chain {
-///     fn steps(&self, grid: &G, _rng: Rng) -> impl Iterator<Item = Step> {
-///         let cells = u32::try_from(grid.cell_count()).unwrap_or(0);
-///         (1..cells)
-///             .map(|next| Step::Open(CellId::new(next - 1), CellId::new(next)))
-///     }
-/// }
-///
-/// /// Right for a corridor, where the visited cells are the path.
-/// struct Corridor;
-///
-/// impl<G: Grid> Solver<G> for Corridor {
+/// impl<G: Grid> Solver<G> for Adjacent {
 ///     fn solve(&self, maze: &Maze<G>, from: CellId, to: CellId) -> Solution {
-///         let mut visited = Vec::new();
-///         for cell in maze.walk(from) {
-///             visited.push(cell);
-///             if cell == to {
-///                 return Solution::new(visited.clone(), Some(visited));
-///             }
-///         }
-///         Solution::new(visited, None)
+///         Solution::new(vec![from], maze.is_open(from, to).then(|| vec![from, to]))
 ///     }
 /// }
 ///
-/// let maze = Maze::generate(SquareGrid::new(4, 1)?, &Chain, Seed::new(1))?;
-/// let solution = maze.solve(&Corridor, CellId::new(0), CellId::new(3));
-/// assert_eq!(solution.path().map(<[CellId]>::len), Some(4));
+/// let maze = Maze::builder(SquareGrid::new(2, 1)?).generator(DepthFirst).seed(1).build()?;
+/// let solution = maze.solve(&Adjacent, CellId::new(0), CellId::new(1));
+/// assert_eq!(solution.path().map(<[CellId]>::len), Some(2));
 /// # Ok::<(), Box<dyn std::error::Error>>(())
 /// ```
+///
+/// # Implementing
+///
+/// The grid is a parameter of the trait, as it is in
+/// [`Generator`](crate::Generator). Write the impl for every `G` to work on
+/// any grid, or for [`SquareGrid`](crate::SquareGrid) alone when the solver
+/// needs its coordinates.
+///
+/// The solution must depend only on the maze and on the two cells, so the same
+/// maze gives the same visited cells and the same path on every platform.
 pub trait Solver<G: Grid> {
     /// Looks for a path from `from` to `to`.
     ///

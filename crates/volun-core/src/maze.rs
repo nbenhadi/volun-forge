@@ -167,8 +167,8 @@ impl<G: Grid> Maze<G> {
 
     /// Returns the cells that can be reached from `cell` in one step.
     ///
-    /// Every cell it gives is in the grid, because a passage is only opened between cells of the grid.
-    /// The solvers rely on it to index their lists.
+    /// Every cell it gives is in the grid, because a passage is only opened
+    /// between cells of the grid. The solvers rely on it to index their lists.
     pub fn passages(&self, cell: CellId) -> impl Iterator<Item = CellId> {
         let open = self.passages.get(cell.index()).copied().unwrap_or(0);
         self.grid

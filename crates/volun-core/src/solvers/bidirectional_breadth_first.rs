@@ -6,16 +6,12 @@ use super::{trace, trivial};
 /// Bidirectional breadth first search: two searches, one from the start and one
 /// from the end, that go on until they meet.
 ///
-/// Each time it takes the search with the smaller border and goes over a whole
-/// layer of it, and the start goes first when they are the same. When the layer
-/// ends with a cell that the other search has reached, it keeps the meeting
-/// cell that makes the shortest path. So the path has the fewest steps, as
-/// with [`BreadthFirst`](crate::solvers::BreadthFirst), and it looks at fewer cells when the path is
-/// short compared with the size of the maze.
+/// Each round it goes over a whole layer of the search with the smaller
+/// border. The path has the fewest steps, and it looks at fewer cells than a
+/// single search when the path is short compared with the size of the maze.
 ///
 /// The visited cells are the ones either search reached, in the order they
-/// were first reached, starting with the start and the end. It works with any
-/// grid.
+/// were first reached. It works with any grid.
 ///
 /// ```
 /// use volun_core::{Maze, SquareGrid};

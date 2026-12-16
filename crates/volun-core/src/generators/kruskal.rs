@@ -5,12 +5,10 @@ use crate::{CellId, Generator, Grid, Rng, Step};
 /// join two cells that are not yet joined.
 ///
 /// Its mazes have a mark: many short dead ends, around three in ten cells in a
-/// square grid, and no direction is preferred. They are not drawn with the
-/// same chance, as Wilson's are.
+/// square grid, and no direction is preferred.
 ///
 /// It works with any grid. It keeps every wall of the grid in memory while it
-/// works. It takes one number of the generator for each wall minus one, to
-/// shuffle them.
+/// works.
 ///
 /// ```
 /// use volun_core::{Maze, SquareGrid};

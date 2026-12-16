@@ -10,14 +10,12 @@ use super::{neighbors_inside, pick, random_cell};
 /// itself, the loop is erased, because only the last way out of each cell is
 /// kept. The path that is left is opened.
 ///
-/// Every possible maze has exactly the same chance. That is not true of the
-/// other algorithms. Its mazes have a mark: more dead ends than the depth first
-/// search, around three in ten cells in a square grid, and no direction is
-/// preferred.
+/// Every possible maze has exactly the same chance. Its mazes have a mark:
+/// around three in ten cells are dead ends in a square grid, and no direction
+/// is preferred.
 ///
 /// It works with any grid that is connected. A grid that is not connected gives
-/// no steps, because a walk could never end. It takes one number of the
-/// generator for the first cell and one for each step of every walk.
+/// no steps, because a walk could never end.
 ///
 /// ```
 /// use volun_core::{Maze, SquareGrid};

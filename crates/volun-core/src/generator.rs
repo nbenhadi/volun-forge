@@ -16,36 +16,32 @@ pub enum Step {
 /// caller applies them. That way the same code makes the maze at once or
 /// shows it being made.
 ///
+/// # Examples
+///
 /// ```
 /// use volun_core::{CellId, Generator, Grid, Maze, Rng, Seed, SquareGrid, Step};
 ///
-/// struct Chain;
+/// /// Opens one passage, from the first cell to its first neighbor.
+/// struct First;
 ///
-/// impl<G: Grid> Generator<G> for Chain {
+/// impl<G: Grid> Generator<G> for First {
 ///     fn steps(&self, grid: &G, _rng: Rng) -> impl Iterator<Item = Step> {
-///         let cells = u32::try_from(grid.cell_count()).unwrap_or(0);
-///         (1..cells)
-///             .map(|next| (CellId::new(next - 1), CellId::new(next)))
-///             .filter(move |(a, b)| grid.neighbors(*a).any(|other| other == *b))
-///             .map(|(a, b)| Step::Open(a, b))
+///         let first = CellId::new(0);
+///         grid.neighbors(first).next().map(|next| Step::Open(first, next)).into_iter()
 ///     }
 /// }
 ///
-/// // To the end.
-/// let maze = Maze::generate(SquareGrid::new(3, 2)?, &Chain, Seed::new(1))?;
-/// assert_eq!(maze.passage_count(), 4);
-///
-/// // One step at a time.
-/// let grid = SquareGrid::new(3, 2)?;
-/// let mut steps = Chain.steps(&grid, Rng::new(Seed::new(1)));
-/// assert!(matches!(steps.next(), Some(Step::Open(..))));
+/// let maze = Maze::generate(SquareGrid::new(3, 2)?, &First, Seed::new(1))?;
+/// assert_eq!(maze.passage_count(), 1);
 /// # Ok::<(), Box<dyn std::error::Error>>(())
 /// ```
 ///
+/// # Implementing
+///
 /// The grid is a parameter of the trait, because some algorithms only make
-/// sense on one shape of grid. An algorithm for any grid is written for every
-/// `G`, and one for squares is written for [`SquareGrid`](crate::SquareGrid)
-/// alone. Using it with another grid does not compile:
+/// sense on one shape. Write the impl for every `G` to work on any grid, or
+/// for [`SquareGrid`](crate::SquareGrid) alone. Using it with another grid
+/// does not compile:
 ///
 /// ```compile_fail
 /// use volun_core::{CellId, Generator, Grid, Maze, Rng, Seed, SquareGrid, Step};
@@ -64,6 +60,10 @@ pub enum Step {
 ///
 /// let _ = Maze::generate(Single, &OnlyForSquares, Seed::new(1));
 /// ```
+///
+/// The steps must depend only on the grid and on `rng`, with no clock and no
+/// system randomness. That way the same seed and the same options give the same
+/// maze on every platform, and changing that is a breaking change.
 pub trait Generator<G: Grid> {
     /// Returns the steps that carve a maze in `grid`, starting with every wall
     /// closed.
@@ -74,7 +74,7 @@ pub trait Generator<G: Grid> {
 
     /// Returns whether the maze starts with every passage open, so that the
     /// steps put walls up. It is `false` when it starts with every wall
-    /// closed, which is what most algorithms do.
+    /// closed, which is the usual case.
     ///
     /// Use [`Maze::initial`](crate::Maze::initial) to get the maze that the
     /// steps are meant for.

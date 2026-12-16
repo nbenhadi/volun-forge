@@ -9,10 +9,6 @@ use super::at;
 /// a mark: long horizontal corridors, and a passage to the north from every
 /// run, so the paths tend to run up and down.
 ///
-/// For each cell that is not at the end of a row, it takes one coin flip to
-/// decide if the run ends there. At the end of a row the run always ends. When
-/// a run ends, it takes one more number to pick the cell that goes north.
-///
 /// ```
 /// use volun_core::{Maze, SquareGrid};
 /// use volun_core::generators::Sidewinder;
