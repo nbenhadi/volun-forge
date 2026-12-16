@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help check fmt lint test bench bench-report doc clean
+.PHONY: help check fmt lint test test-scripts bench bench-report doc clean
 
 help: ## list the commands
 	@awk -F":.*## " '/^[a-z-]+:.*## /{printf "%-14s%s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -10,6 +10,7 @@ check: ## format, lint, tests and docs, with and without the features, the same 
 	cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
 	cargo test --locked --workspace --all-features
 	RUSTDOCFLAGS="-D warnings" cargo doc --locked --workspace --no-deps --all-features
+	make test-scripts
 
 fmt: ## format the code
 	cargo fmt --all
@@ -20,6 +21,9 @@ lint: ## run clippy, with and without the features
 
 test: ## run the tests with every feature
 	cargo test --locked --workspace --all-features
+
+test-scripts: ## run the tests of the scripts
+	for test in scripts/*_test.sh; do $$test || exit 1; done
 
 bench: ## measure the generators and the solvers, it takes a few minutes
 	cargo bench --locked --workspace --all-features

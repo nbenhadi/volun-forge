@@ -3,7 +3,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, dev]
   pull_request:
     branches: [main, dev]
     types: [opened, synchronize, reopened, labeled]
@@ -29,7 +29,11 @@ jobs:
     outputs:
       run: ${{ steps.decide.outputs.run }}
     steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
       - id: files
+        name: Count the files that are not documentation
         if: github.event_name == 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -40,6 +44,7 @@ jobs:
           echo "code=$CODE" >> "$GITHUB_OUTPUT"
 
       - id: decide
+        name: Decide if the CI runs
         env:
           WANTED: >-
             ${{
@@ -50,10 +55,16 @@ jobs:
             }}
           CODE: ${{ steps.files.outputs.code }}
         run: |
-          if [ "$WANTED" = true ] && [ "${CODE:-1}" != 0 ]; then
+          if [ "$WANTED" != true ]; then
+            REASON="the pull request has no label queue: active, or the label that was added is another"
+          elif [ "${CODE:-1}" = 0 ]; then
+            REASON="only documentation changed"
+          fi
+          if [ -z "${REASON:-}" ]; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
             echo "run=false" >> "$GITHUB_OUTPUT"
+            scripts/ci_summary.sh skipped "$REASON" >> "$GITHUB_STEP_SUMMARY"
           fi
 
   linux:
@@ -61,6 +72,13 @@ jobs:
     if: needs.gate.outputs.run == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    outputs:
+      rust: ${{ steps.rust.outputs.version }}
+      msrv: ${{ steps.msrv.outputs.version }}
+      tests: ${{ steps.tests.outputs.count }}
     steps:
       - name: Check out the code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -69,6 +87,10 @@ jobs:
         run: |
           rustup toolchain install stable --profile minimal --component rustfmt,clippy
           rustup default stable
+
+      - id: rust
+        name: Read the version of Rust
+        run: echo "version=$(rustc --version)" >> "$GITHUB_OUTPUT"
 
       - name: Cache the build
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
@@ -82,17 +104,22 @@ jobs:
       - name: Lint with every feature
         run: cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
 
-      - name: Test with every feature
-        run: cargo test --locked --workspace --all-features
+      - id: tests
+        name: Test with every feature
+        run: |
+          cargo test --locked --workspace --all-features 2>&1 | tee test.log
+          echo "count=$(scripts/count_tests.sh < test.log)" >> "$GITHUB_OUTPUT"
 
       - name: Documentation
         env:
           RUSTDOCFLAGS: -D warnings
         run: cargo doc --locked --workspace --no-deps --all-features
 
-      - name: Check the minimum version of Rust
+      - id: msrv
+        name: Check the minimum version of Rust
         run: |
           MSRV=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "volun-core") | .rust_version')
+          echo "version=$MSRV" >> "$GITHUB_OUTPUT"
           rustup toolchain install "$MSRV" --profile minimal
           cargo "+$MSRV" check --locked --workspace --all-features --lib --target-dir target/msrv
 
@@ -149,21 +176,111 @@ jobs:
       - name: Install wasmtime
         run: |
           FILE="wasmtime-$WASMTIME_VERSION-x86_64-linux"
-          curl -fsSL -o wasmtime.tar.xz "https://github.com/bytecodealliance/wasmtime/releases/download/$WASMTIME_VERSION/$FILE.tar.xz"
-          echo "$WASMTIME_SHA256  wasmtime.tar.xz" | sha256sum --check -
-          tar -xJf wasmtime.tar.xz
-          echo "$PWD/$FILE" >> "$GITHUB_PATH"
+          scripts/install_release.sh \
+            "https://github.com/bytecodealliance/wasmtime/releases/download/$WASMTIME_VERSION/$FILE.tar.xz" \
+            "$WASMTIME_SHA256" wasmtime 1
 
       - name: Test on WebAssembly
         run: cargo test --locked -p volun-core --all-features --lib --test determinism --target wasm32-wasip1
 
+  workflows:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      ACTIONLINT_VERSION: 1.7.12
+      ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install actionlint
+        run: |
+          scripts/install_release.sh \
+            "https://github.com/rhysd/actionlint/releases/download/v$ACTIONLINT_VERSION/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz" \
+            "$ACTIONLINT_SHA256" actionlint
+
+      - name: Lint the workflows
+        run: actionlint
+
+      - name: Lint the scripts
+        run: shellcheck -x -P SCRIPTDIR scripts/*.sh
+
+      - name: Test the scripts
+        run: make test-scripts
+
+  deny:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install cargo-deny
+        uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
+        with:
+          tool: cargo-deny
+
+      - name: Check the licenses, the advisories and the sources
+        run: cargo deny --locked check
+
+  coverage:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install the Rust toolchain
+        run: |
+          rustup toolchain install stable --profile minimal --component llvm-tools-preview
+          rustup default stable
+
+      - name: Cache the build
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+
+      - name: Install cargo-llvm-cov
+        uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
+        with:
+          tool: cargo-llvm-cov
+
+      - name: Measure the coverage
+        run: |
+          {
+            printf '## Coverage\n\n```text\n'
+            cargo llvm-cov --locked --workspace --all-features --summary-only
+            printf '```\n'
+          } >> "$GITHUB_STEP_SUMMARY"
+
   # The merge queue only requires the check called ci, so this job waits for all the others.
   ci:
-    needs: [gate, linux, platforms, wasm]
+    needs: [gate, linux, platforms, wasm, workflows, deny, coverage]
     if: always() && needs.gate.outputs.run == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 2
+    permissions:
+      contents: read
+      actions: read
     steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Write the summary of the run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUST: ${{ needs.linux.outputs.rust }}
+          MSRV: ${{ needs.linux.outputs.msrv }}
+          TESTS: ${{ needs.linux.outputs.tests }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs" --paginate --jq '.jobs[]' |
+            jq -s . | scripts/ci_summary.sh report >> "$GITHUB_STEP_SUMMARY"
+
       - name: Every job of the CI passed
         env:
           RESULTS: ${{ join(needs.*.result, ' ') }}
@@ -178,19 +295,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
       - name: Check branch name convention
         env:
           BRANCH: ${{ github.head_ref }}
-        run: |
-          if echo "$BRANCH" | grep -qE '^(main|dev)$'; then
-            echo "Branch '$BRANCH' is a protected integration branch, skipping check."
-            exit 0
-          fi
-          if echo "$BRANCH" | grep -qE '^dependabot/'; then
-            echo "Branch '$BRANCH' is a dependabot branch, skipping check."
-            exit 0
-          fi
-          if ! echo "$BRANCH" | grep -qE '^(feat|fix|hotfix|chore|docs|release)/.+'; then
-            echo "Branch '$BRANCH' must follow: feat/ fix/ hotfix/ chore/ docs/ release/"
-            exit 1
-          fi
+        run: scripts/check_branch_name.sh "$BRANCH"

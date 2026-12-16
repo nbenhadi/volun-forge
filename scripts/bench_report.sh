@@ -31,7 +31,7 @@ table() {
   for column in $columns; do printf ' --- |'; done
   printf '\n'
   for row in $rows; do
-    printf '| `%s` |' "$row"
+    printf "| \`%s\` |" "$row"
     for column in $columns; do
       path=${pattern//ROW/$row}
       printf ' %s |' "$(cell "${path//COLUMN/$column}")"

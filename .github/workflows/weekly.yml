@@ -34,3 +34,33 @@ jobs:
 
       - name: Test with every feature
         run: cargo test --locked --workspace --all-features
+
+  # It changes the code and checks that a test fails. A mutant that survives is reported, not an error.
+  mutants:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install the Rust toolchain
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+
+      - name: Cache the build
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+
+      - name: Install cargo-mutants
+        uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
+        with:
+          tool: cargo-mutants
+
+      - name: Look for mutants that survive
+        run: |
+          cargo mutants --locked --workspace --all-features || test $? -eq 2
+          {
+            printf '## Mutants\n\nSurvived: %s\n\n```text\n' "$(wc -l < mutants.out/missed.txt)"
+            cat mutants.out/missed.txt
+            printf '```\n'
+          } >> "$GITHUB_STEP_SUMMARY"
