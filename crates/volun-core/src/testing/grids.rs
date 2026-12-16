@@ -1,7 +1,7 @@
 use crate::{CellId, Grid};
 
 /// A grid in a circle: every cell touches the next one and the previous one.
-pub struct Ring(pub u32);
+pub(crate) struct Ring(pub u32);
 
 impl Grid for Ring {
     fn cell_count(&self) -> usize {
@@ -23,7 +23,7 @@ impl Grid for Ring {
 }
 
 /// A grid of two separate pairs of cells: 0 with 1, and 2 with 3.
-pub struct Islands;
+pub(crate) struct Islands;
 
 impl Grid for Islands {
     fn cell_count(&self) -> usize {
@@ -40,7 +40,7 @@ impl Grid for Islands {
 
 /// A grid that breaks the contract: it has the four cells of a chain, and it also gives a neighbor
 /// that is not in the grid.
-pub struct Outside;
+pub(crate) struct Outside;
 
 impl Grid for Outside {
     fn cell_count(&self) -> usize {
@@ -61,7 +61,7 @@ impl Grid for Outside {
 }
 
 /// A grid in a line: every cell touches the one before and the one after.
-pub struct Line(pub u32);
+pub(crate) struct Line(pub u32);
 
 impl Grid for Line {
     fn cell_count(&self) -> usize {

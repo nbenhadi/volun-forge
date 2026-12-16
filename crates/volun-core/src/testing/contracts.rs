@@ -1,6 +1,6 @@
 use crate::{CellId, Generator, Grid, Rng};
 
-pub fn check_contract<A: Generator<crate::SquareGrid>>(
+pub(crate) fn check_contract<A: Generator<crate::SquareGrid>>(
     generator: &A,
 ) -> Result<(), Box<dyn std::error::Error>> {
     use crate::{Maze, Seed, SquareGrid};
@@ -36,23 +36,23 @@ pub fn check_contract<A: Generator<crate::SquareGrid>>(
     Ok(())
 }
 
-pub struct DeadEnds;
+pub(crate) struct DeadEnds;
 
 impl DeadEnds {
     /// The number of cells that have a single passage.
-    pub fn count<G: Grid>(maze: &crate::Maze<G>) -> u32 {
+    pub(crate) fn count<G: Grid>(maze: &crate::Maze<G>) -> u32 {
         u32::try_from(maze.dead_ends().count()).unwrap_or(u32::MAX)
     }
 
     /// The share of the cells that have a single passage.
-    pub fn share<G: Grid>(maze: &crate::Maze<G>) -> f64 {
+    pub(crate) fn share<G: Grid>(maze: &crate::Maze<G>) -> f64 {
         let cells = u32::try_from(maze.grid().cell_count()).unwrap_or(0);
         f64::from(Self::count(maze)) / f64::from(cells)
     }
 }
 
 /// The most passages in a straight line that are closed, one after the other.
-pub fn longest_straight_wall(maze: &crate::Maze<crate::SquareGrid>) -> u32 {
+pub(crate) fn longest_straight_wall(maze: &crate::Maze<crate::SquareGrid>) -> u32 {
     let grid = maze.grid();
     let (width, height) = (grid.width(), grid.height());
     let closed = |a: (u32, u32), b: (u32, u32)| match (grid.cell(a.0, a.1), grid.cell(b.0, b.1)) {
@@ -87,7 +87,7 @@ pub fn longest_straight_wall(maze: &crate::Maze<crate::SquareGrid>) -> u32 {
 
 /// The distance in steps from `from` to every cell, worked out in the slowest
 /// and simplest way, so that it does not depend on any solver.
-pub fn reference_distances<G: Grid>(maze: &crate::Maze<G>, from: CellId) -> Vec<u32> {
+pub(crate) fn reference_distances<G: Grid>(maze: &crate::Maze<G>, from: CellId) -> Vec<u32> {
     let cells = maze.grid().cell_count();
     let mut distance = vec![u32::MAX; cells];
     if let Some(start) = distance.get_mut(from.index()) {
@@ -113,7 +113,7 @@ pub fn reference_distances<G: Grid>(maze: &crate::Maze<G>, from: CellId) -> Vec<
 }
 
 /// A maze with loops: a perfect one with a quarter of the walls taken down.
-pub fn loopy(
+pub(crate) fn loopy(
     width: u32,
     height: u32,
     seed: u64,
@@ -132,7 +132,7 @@ pub fn loopy(
     Ok(maze)
 }
 
-pub fn check_solver_contract<S: crate::Solver<crate::SquareGrid>>(
+pub(crate) fn check_solver_contract<S: crate::Solver<crate::SquareGrid>>(
     solver: &S,
 ) -> Result<(), Box<dyn std::error::Error>> {
     use crate::{Maze, SquareGrid};
@@ -178,7 +178,7 @@ pub fn check_solver_contract<S: crate::Solver<crate::SquareGrid>>(
 
 /// A generator for any grid must leave out a neighbor that is not in the grid, and still make a
 /// perfect maze with the cells that are.
-pub fn check_ignores_outside_neighbors<A: Generator<super::Outside>>(
+pub(crate) fn check_ignores_outside_neighbors<A: Generator<super::Outside>>(
     generator: &A,
 ) -> Result<(), Box<dyn std::error::Error>> {
     use crate::{Maze, Seed, Step};

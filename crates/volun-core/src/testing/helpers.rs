@@ -4,26 +4,26 @@ use crate::generators::DepthFirst;
 use crate::{CellId, Generator, Grid, GridError, Maze, Rng, Seed, SquareGrid, Step};
 
 /// How many times each maze came out, with a key that holds the passages of every cell.
-pub type Counts = BTreeMap<Vec<Vec<usize>>, u32>;
+pub(crate) type Counts = BTreeMap<Vec<Vec<usize>>, u32>;
 
 /// The cell with the number `index`.
-pub fn id(index: u32) -> CellId {
+pub(crate) fn id(index: u32) -> CellId {
     CellId::new(index)
 }
 
 /// The cells with those numbers.
-pub fn cells(numbers: &[u32]) -> Vec<CellId> {
+pub(crate) fn cells(numbers: &[u32]) -> Vec<CellId> {
     numbers.iter().copied().map(CellId::new).collect()
 }
 
 /// The positions of some cells.
-pub fn indexes(cells: impl Iterator<Item = CellId>) -> Vec<usize> {
+pub(crate) fn indexes(cells: impl Iterator<Item = CellId>) -> Vec<usize> {
     cells.map(CellId::index).collect()
 }
 
 /// The maze of 4 by 3 that the depth first search makes with the seed 7. Many tests have a result
 /// worked out by hand or with another program for it.
-pub fn reference_maze() -> Result<Maze<SquareGrid>, Box<dyn std::error::Error>> {
+pub(crate) fn reference_maze() -> Result<Maze<SquareGrid>, Box<dyn std::error::Error>> {
     Ok(Maze::generate(
         SquareGrid::new(4, 3)?,
         &DepthFirst,
@@ -47,7 +47,7 @@ fn pairs<A: Generator<SquareGrid>>(
 }
 
 /// The passages that a generator opens, as pairs of positions, in order.
-pub fn open_steps<A: Generator<SquareGrid>>(
+pub(crate) fn open_steps<A: Generator<SquareGrid>>(
     generator: &A,
     width: u32,
     height: u32,
@@ -60,7 +60,7 @@ pub fn open_steps<A: Generator<SquareGrid>>(
 }
 
 /// The passages that a generator closes, as pairs of positions, in order.
-pub fn close_steps<A: Generator<SquareGrid>>(
+pub(crate) fn close_steps<A: Generator<SquareGrid>>(
     generator: &A,
     width: u32,
     height: u32,
@@ -73,7 +73,7 @@ pub fn close_steps<A: Generator<SquareGrid>>(
 }
 
 /// Makes a maze for each seed from 0 to `tries` and counts how often each one comes out.
-pub fn how_often_each_maze_appears<A: Generator<SquareGrid>>(
+pub(crate) fn how_often_each_maze_appears<A: Generator<SquareGrid>>(
     generator: &A,
     width: u32,
     height: u32,

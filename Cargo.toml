@@ -15,10 +15,15 @@ volun-core = { path = "crates/volun-core" }
 [workspace.lints.rust]
 unsafe_code = "forbid"
 missing_docs = "warn"
+missing_debug_implementations = "warn"
+unreachable_pub = "warn"
 
 [workspace.lints.clippy]
 pedantic = { level = "warn", priority = -1 }
 unwrap_used = "warn"
+todo = "deny"
+unimplemented = "deny"
+dbg_macro = "deny"
 cognitive_complexity = "warn"
 too_long_first_doc_paragraph = "warn"
 
