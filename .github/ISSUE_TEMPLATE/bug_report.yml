@@ -1,0 +1,57 @@
+name: Bug report
+description: Something does not work as it should
+title: "fix: "
+labels: ["type: bug"]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The version of Volun Forge, or the commit.
+    validations:
+      required: true
+  - type: input
+    id: grid
+    attributes:
+      label: Grid
+      description: The kind and the size of the grid.
+      placeholder: Square, 40 by 30
+    validations:
+      required: true
+  - type: input
+    id: generator
+    attributes:
+      label: Generator
+      description: The algorithm and its options, such as the braid.
+      placeholder: Wilson
+    validations:
+      required: true
+  - type: input
+    id: seed
+    attributes:
+      label: Seed
+      description: The same seed and the same options give the same maze, so this is enough to see it.
+      placeholder: "42"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The shortest code or commands that show the problem.
+      render: rust
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual result
+      description: What happens instead, with the error or the output.
+    validations:
+      required: true
