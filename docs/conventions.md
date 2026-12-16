@@ -18,6 +18,17 @@ These are the rules of the code, the comments and the documents of Volun Forge. 
 | Code of conduct | Contributor Covenant |
 | Editors | EditorConfig |
 
+## Templates
+
+Each template in `.github` follows a known standard.
+
+| Template | Standard |
+| --- | --- |
+| Bug report | GitHub issue form, with a minimal reproducible example: the seed and the options |
+| Feature request | GitHub issue form, with the sections of the Rust RFCs: Motivation, Guide-level explanation and Alternatives |
+| Task | GitHub issue form, with the four sections of the project: Why, What, Acceptance criteria and Out of scope |
+| Pull request | Conventional Commits for the title, and the checks of `make check` |
+
 ## Code
 
 - A function has one purpose and at most 50 lines, 5 parameters and a cognitive complexity of 15.
