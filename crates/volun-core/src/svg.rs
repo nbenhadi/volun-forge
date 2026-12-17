@@ -1,11 +1,5 @@
+use crate::drawing::{Bounds, Color, ENTRY, EXIT, MARK_RADIUS, PATH, STROKE, WALL};
 use crate::{CellId, Maze, Segment, Shape, Solution};
-
-const STROKE: f64 = 0.1;
-const MARK_RADIUS: f64 = 0.2;
-const WALL_COLOR: &str = "black";
-const PATH_COLOR: &str = "royalblue";
-const ENTRY_COLOR: &str = "green";
-const EXIT_COLOR: &str = "red";
 
 impl<G: Shape> Maze<G> {
     /// Draws the maze as SVG, with its border and its walls.
@@ -51,15 +45,8 @@ impl<G: Shape> Maze<G> {
         format!(
             r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="{}"><path d="{walls}" {}/>{marks}</svg>"#,
             view_box(&border),
-            line(WALL_COLOR),
+            line(&WALL),
         ) + "\n"
-    }
-
-    fn walls(&self) -> impl Iterator<Item = Segment> {
-        self.grid()
-            .edges()
-            .filter(|(first, second)| !self.is_open(*first, *second))
-            .filter_map(|(first, second)| self.grid().wall(first, second))
     }
 
     fn marks(&self, solution: &Solution) -> String {
@@ -67,8 +54,8 @@ impl<G: Shape> Maze<G> {
             .path()
             .map(|cells| self.polyline(cells))
             .unwrap_or_default();
-        let entry = self.circle(self.entry(), ENTRY_COLOR);
-        let exit = self.circle(self.exit(), EXIT_COLOR);
+        let entry = self.circle(self.entry(), &ENTRY);
+        let exit = self.circle(self.exit(), &EXIT);
         format!("{path}{entry}{exit}")
     }
 
@@ -81,23 +68,27 @@ impl<G: Shape> Maze<G> {
         format!(
             r#"<polyline points="{}" {} stroke-linejoin="round"/>"#,
             points.join(" "),
-            line(PATH_COLOR),
+            line(&PATH),
         )
     }
 
-    fn circle(&self, cell: CellId, color: &str) -> String {
+    fn circle(&self, cell: CellId, color: &Color) -> String {
         self.grid().center(cell).map_or_else(String::new, |point| {
             format!(
-                r#"<circle cx="{}" cy="{}" r="{MARK_RADIUS}" fill="{color}"/>"#,
+                r#"<circle cx="{}" cy="{}" r="{MARK_RADIUS}" fill="{}"/>"#,
                 point.x(),
                 point.y(),
+                color.name,
             )
         })
     }
 }
 
-fn line(color: &str) -> String {
-    format!(r#"fill="none" stroke="{color}" stroke-width="{STROKE}" stroke-linecap="round""#)
+fn line(color: &Color) -> String {
+    format!(
+        r#"fill="none" stroke="{}" stroke-width="{STROKE}" stroke-linecap="round""#,
+        color.name
+    )
 }
 
 fn command(segment: Segment) -> String {
@@ -106,25 +97,14 @@ fn command(segment: Segment) -> String {
 }
 
 fn view_box(border: &[Segment]) -> String {
-    let points = || border.iter().flat_map(|side| [side.start(), side.end()]);
-    let (left, right) = extent(points().map(|point| point.x()));
-    let (top, bottom) = extent(points().map(|point| point.y()));
+    let bounds = Bounds::of(border);
     format!(
         "{} {} {} {}",
-        left - STROKE,
-        top - STROKE,
-        right - left + 2.0 * STROKE,
-        bottom - top + 2.0 * STROKE,
+        bounds.left - STROKE,
+        bounds.top - STROKE,
+        bounds.right - bounds.left + 2.0 * STROKE,
+        bounds.bottom - bounds.top + 2.0 * STROKE,
     )
-}
-
-fn extent(values: impl Iterator<Item = f64>) -> (f64, f64) {
-    values
-        .fold(None, |range, value| match range {
-            None => Some((value, value)),
-            Some((low, high)) => Some((f64::min(low, value), f64::max(high, value))),
-        })
-        .unwrap_or((0.0, 0.0))
 }
 
 #[cfg(test)]

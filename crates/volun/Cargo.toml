@@ -14,6 +14,7 @@ publish.workspace = true
 
 [features]
 serde = ["volun-core/serde"]
+png = ["volun-core/png"]
 svg = ["volun-core/svg"]
 
 [dependencies]

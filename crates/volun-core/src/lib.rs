@@ -27,12 +27,15 @@
 //!
 //! - `serde`: writes a maze as JSON and reads it back.
 //! - `svg`: draws a maze as SVG, on any grid that is a [`Shape`].
+//! - `png`: draws a maze as a PNG image, on any grid that is a [`Shape`].
 
 mod ascii;
 mod braid;
 mod builder;
 mod cell;
 mod cell_set;
+#[cfg(any(feature = "svg", feature = "png"))]
+mod drawing;
 #[cfg(feature = "serde")]
 pub mod export;
 mod generator;
@@ -44,6 +47,10 @@ mod limits;
 mod maze;
 mod metrics;
 mod percent;
+#[cfg(feature = "png")]
+mod png;
+#[cfg(feature = "png")]
+mod raster;
 mod rng;
 mod shape;
 mod share_code;
@@ -64,6 +71,8 @@ pub use limits::Limits;
 pub use maze::{Maze, MazeError, Walk};
 pub use metrics::Metrics;
 pub use percent::Percent;
+#[cfg(feature = "png")]
+pub use png::PngError;
 pub use rng::{Rng, Seed};
 pub use shape::{Point, Segment, Shape};
 pub use share_code::{Algorithm, ShareCode, ShareCodeError};
