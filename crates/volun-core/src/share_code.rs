@@ -2,8 +2,8 @@ use std::fmt;
 use std::str::FromStr;
 
 use crate::generators::{
-    AldousBroder, BinaryTree, DepthFirst, HuntAndKill, Kruskal, RecursiveDivision, Sidewinder,
-    Wilson,
+    AldousBroder, BinaryTree, DepthFirst, HuntAndKill, Kruskal, Prim, RecursiveDivision,
+    Sidewinder, Wilson,
 };
 use crate::{GridError, Limits, Maze, MazeError, Percent, Seed, SquareGrid};
 
@@ -30,6 +30,8 @@ pub enum Algorithm {
     HuntAndKill,
     /// [`Kruskal`](crate::generators::Kruskal).
     Kruskal,
+    /// [`Prim`](crate::generators::Prim).
+    Prim,
     /// [`RecursiveDivision`](crate::generators::RecursiveDivision).
     RecursiveDivision,
     /// [`Sidewinder`](crate::generators::Sidewinder).
@@ -46,6 +48,7 @@ impl Algorithm {
         Self::DepthFirst,
         Self::HuntAndKill,
         Self::Kruskal,
+        Self::Prim,
         Self::RecursiveDivision,
         Self::Sidewinder,
         Self::Wilson,
@@ -60,6 +63,7 @@ impl Algorithm {
             Self::DepthFirst => "depth-first",
             Self::HuntAndKill => "hunt-and-kill",
             Self::Kruskal => "kruskal",
+            Self::Prim => "prim",
             Self::RecursiveDivision => "recursive-division",
             Self::Sidewinder => "sidewinder",
             Self::Wilson => "wilson",
@@ -228,6 +232,7 @@ impl ShareCode {
             Algorithm::DepthFirst => builder.generator(DepthFirst).build()?,
             Algorithm::HuntAndKill => builder.generator(HuntAndKill).build()?,
             Algorithm::Kruskal => builder.generator(Kruskal).build()?,
+            Algorithm::Prim => builder.generator(Prim).build()?,
             Algorithm::RecursiveDivision => builder.generator(RecursiveDivision).build()?,
             Algorithm::Sidewinder => builder.generator(Sidewinder).build()?,
             Algorithm::Wilson => builder.generator(Wilson).build()?,
@@ -327,7 +332,7 @@ mod tests {
     #[test]
     fn the_list_of_algorithms_is_a_slice_that_can_grow() {
         let all: &[Algorithm] = Algorithm::ALL;
-        assert_eq!(all.len(), 8);
+        assert_eq!(all.len(), 9);
     }
 
     #[test]
@@ -344,6 +349,7 @@ mod tests {
                 "depth-first",
                 "hunt-and-kill",
                 "kruskal",
+                "prim",
                 "recursive-division",
                 "sidewinder",
                 "wilson"
