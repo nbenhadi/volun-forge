@@ -2,6 +2,13 @@ use crate::shape::outline;
 use crate::{CellId, Grid, Limits, Point, Segment, Shape};
 
 /// The error of building a grid.
+///
+/// ```
+/// use volun_core::{GridError, SquareGrid};
+///
+/// assert_eq!(SquareGrid::new(0, 3), Err(GridError::Empty));
+/// assert_eq!(SquareGrid::new(100_000, 100_000), Err(GridError::TooLarge));
+/// ```
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
 #[non_exhaustive]
 pub enum GridError {

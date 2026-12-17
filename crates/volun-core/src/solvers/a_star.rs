@@ -11,6 +11,22 @@ use super::{trace, trivial};
 /// A* is only right if the guess never goes over the real distance, and never
 /// drops by more than one step from a cell to its neighbor. The Manhattan
 /// distance of a square grid does both.
+///
+/// ```
+/// use volun_core::{CellId, SquareGrid, solvers::Heuristic};
+///
+/// struct OneStep;
+///
+/// impl Heuristic<SquareGrid> for OneStep {
+///     fn estimate(&self, _grid: &SquareGrid, cell: CellId, goal: CellId) -> u32 {
+///         u32::from(cell != goal)
+///     }
+/// }
+///
+/// let grid = SquareGrid::new(3, 3)?;
+/// assert_eq!(OneStep.estimate(&grid, CellId::new(0), CellId::new(8)), 1);
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
 pub trait Heuristic<G: Grid> {
     /// Returns the guess of the steps from `cell` to `goal`.
     fn estimate(&self, grid: &G, cell: CellId, goal: CellId) -> u32;
@@ -18,6 +34,16 @@ pub trait Heuristic<G: Grid> {
 
 /// The Manhattan distance: the columns and the rows between two cells added
 /// up, as if there were no walls.
+///
+/// ```
+/// use volun_core::solvers::{Heuristic, Manhattan};
+/// use volun_core::{SquareGrid, CellId};
+///
+/// let grid = SquareGrid::new(5, 5)?;
+/// let (from, goal) = (CellId::new(0), CellId::new(24));
+/// assert_eq!(Manhattan.estimate(&grid, from, goal), 8);
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Manhattan;
 
@@ -30,8 +56,17 @@ impl Heuristic<SquareGrid> for Manhattan {
     }
 }
 
-/// No guess at all. A* with it looks at the cells in order of their distance,
-/// like Dijkstra's algorithm does, and it works with any grid.
+/// No guess at all. A* with it looks at the cells in order of their distance
+/// from the start, and it works with any grid.
+///
+/// ```
+/// use volun_core::solvers::{Heuristic, NoHeuristic};
+/// use volun_core::{CellId, SquareGrid};
+///
+/// let grid = SquareGrid::new(5, 5)?;
+/// assert_eq!(NoHeuristic.estimate(&grid, CellId::new(0), CellId::new(24)), 0);
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct NoHeuristic;
 

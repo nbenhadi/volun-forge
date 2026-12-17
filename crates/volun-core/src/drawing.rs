@@ -1,11 +1,8 @@
 use crate::{Maze, Segment, Shape};
 
-/// The width of a wall, in cells.
 pub(crate) const STROKE: f64 = 0.1;
-/// The radius of the marks of the entry and the exit, in cells.
 pub(crate) const MARK_RADIUS: f64 = 0.2;
 
-/// A color, with the name that SVG knows and its red, green and blue.
 #[cfg_attr(
     not(all(feature = "svg", feature = "png")),
     allow(
@@ -35,7 +32,6 @@ pub(crate) const EXIT: Color = Color {
     rgb: [255, 0, 0],
 };
 
-/// The smallest box that holds a list of segments.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) struct Bounds {
     pub(crate) left: f64,
@@ -45,7 +41,6 @@ pub(crate) struct Bounds {
 }
 
 impl Bounds {
-    /// The box of the border of a grid. It is empty at the origin if there is no border.
     pub(crate) fn of(border: &[Segment]) -> Self {
         let points = || border.iter().flat_map(|side| [side.start(), side.end()]);
         let (left, right) = extent(points().map(|point| point.x()));
@@ -69,7 +64,6 @@ fn extent(values: impl Iterator<Item = f64>) -> (f64, f64) {
 }
 
 impl<G: Shape> Maze<G> {
-    /// The walls between cells that touch and are closed.
     pub(crate) fn walls(&self) -> impl Iterator<Item = Segment> {
         self.grid()
             .edges()

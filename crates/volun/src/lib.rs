@@ -4,3 +4,7 @@
 //! documentation of each item is.
 
 pub use volun_core::*;
+
+#[cfg(doctest)]
+#[doc = include_str!("../../../README.md")]
+struct ReadmeExamples;

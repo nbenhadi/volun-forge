@@ -18,6 +18,18 @@ use crate::cell_set::CellSet;
 /// of the grid is left out, and a passage to it is an error. The results are
 /// not right, though, and an algorithm may not end on a grid whose neighbors do
 /// not go both ways.
+///
+/// ```
+/// use volun_core::{Grid, SquareGrid};
+///
+/// let grid = SquareGrid::new(3, 2)?;
+/// assert_eq!(grid.cell_count(), 6);
+/// assert_eq!(grid.edges().count(), 7);
+/// assert!(grid.is_connected());
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+///
+/// The example `custom_grid` shows how to write a grid of your own.
 pub trait Grid {
     /// Returns the number of cells.
     ///

@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help check fmt lint test test-scripts bench bench-report doc clean
+.PHONY: help check fmt lint test test-scripts bench bench-report demo doc clean
 
 help: ## list the commands
 	@awk -F":.*## " '/^[a-z-]+:.*## /{printf "%-14s%s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -31,6 +31,9 @@ bench: ## measure the generators and the solvers, it takes a few minutes
 bench-report: bench ## write the results of the benchmarks to docs/generated
 	mkdir -p docs/generated
 	scripts/bench_report.sh > docs/generated/bench.md
+
+demo: ## draw a maze as SVG and PNG in target/demo
+	cargo run --locked -p volun-core --example draw --features svg,png -- target/demo
 
 doc: ## build the documentation
 	RUSTDOCFLAGS="-D warnings" cargo doc --locked --workspace --no-deps --all-features --open
