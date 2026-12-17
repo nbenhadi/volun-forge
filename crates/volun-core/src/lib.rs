@@ -33,6 +33,8 @@ mod braid;
 mod builder;
 mod cell;
 mod cell_set;
+#[cfg(any(feature = "svg", feature = "png"))]
+mod drawing;
 #[cfg(feature = "serde")]
 pub mod export;
 mod generator;
