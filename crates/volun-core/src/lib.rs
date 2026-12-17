@@ -59,6 +59,7 @@ pub mod solvers;
 mod square_grid;
 #[cfg(feature = "svg")]
 mod svg;
+mod target;
 #[cfg(test)]
 mod testing;
 mod union_find;
@@ -78,3 +79,4 @@ pub use shape::{Point, Segment, Shape};
 pub use share_code::{Algorithm, ShareCode, ShareCodeError};
 pub use solver::{Solution, Solver};
 pub use square_grid::{GridError, SquareGrid};
+pub use target::Target;

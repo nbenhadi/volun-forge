@@ -1,6 +1,7 @@
 //! Properties that must hold for any size, seed and share, checked with random cases.
 
 use std::fmt::Display;
+use std::ops::RangeInclusive;
 
 use proptest::prelude::*;
 use proptest::sample::select;
@@ -11,8 +12,8 @@ use volun_core::generators::{
 };
 use volun_core::solvers::{AStar, BidirectionalBreadthFirst, BreadthFirst, FlowField, NoHeuristic};
 use volun_core::{
-    Algorithm, CellId, Generator, Grid, Limits, Maze, Percent, Rng, Seed, ShareCode, Solver,
-    SquareGrid,
+    Algorithm, CellId, Generator, Grid, Limits, Maze, MazeError, Percent, Rng, Seed, ShareCode,
+    Solver, SquareGrid, Target,
 };
 
 fn fail<E: Display>(error: E) -> TestCaseError {
@@ -41,6 +42,23 @@ fn loopy(width: u32, height: u32, seed: u64) -> Result<Maze<SquareGrid>, TestCas
         }
     }
     Ok(maze)
+}
+
+fn with_target(
+    width: u32,
+    height: u32,
+    seed: u64,
+    steps: &RangeInclusive<usize>,
+) -> Result<Result<Maze<SquareGrid>, MazeError>, TestCaseError> {
+    let grid = SquareGrid::new(width, height).map_err(fail)?;
+    let target = Target::new()
+        .with_solution_length(steps.clone())
+        .with_attempts(20);
+    Ok(Maze::builder(grid)
+        .generator(DepthFirst)
+        .seed(seed)
+        .target(target)
+        .build())
 }
 
 fn cell(grid: SquareGrid, number: u32) -> CellId {
@@ -302,6 +320,26 @@ proptest! {
         if let Ok(code) = text.parse::<ShareCode>() {
             let _ = code.build_with_limits(Limits::new().with_max_cells(1_000));
         }
+    }
+
+    #[test]
+    fn a_maze_with_a_target_meets_it_or_is_refused_and_is_always_the_same(
+        width in 2u32..=16,
+        height in 2u32..=16,
+        seed in any::<u64>(),
+        low in 0usize..=60,
+        span in 0usize..=30,
+    ) {
+        let steps = low..=low + span;
+        let first = with_target(width, height, seed, &steps)?;
+        match &first {
+            Ok(maze) => {
+                let length = maze.metrics().solution_length();
+                prop_assert!(length.is_some_and(|length| steps.contains(&length)));
+            }
+            Err(error) => prop_assert_eq!(error, &MazeError::TargetNotMet),
+        }
+        prop_assert_eq!(first, with_target(width, height, seed, &steps)?);
     }
 
     #[test]
