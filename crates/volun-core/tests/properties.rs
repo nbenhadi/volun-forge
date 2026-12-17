@@ -12,7 +12,8 @@ use volun_core::generators::{
 };
 use volun_core::solvers::DepthFirst as DepthFirstSolver;
 use volun_core::solvers::{
-    AStar, BidirectionalBreadthFirst, BreadthFirst, FlowField, GreedyBestFirst, NoHeuristic,
+    AStar, BidirectionalBreadthFirst, BreadthFirst, FlowField, GreedyBestFirst, Hand, NoHeuristic,
+    WallFollower,
 };
 use volun_core::{
     Algorithm, CellId, Generator, Grid, Limits, Maze, MazeError, Percent, Rng, Seed, ShareCode,
@@ -66,6 +67,16 @@ fn with_target(
 
 fn cell(grid: SquareGrid, number: u32) -> CellId {
     CellId::new(number % (grid.width() * grid.height()))
+}
+
+fn border_cell(grid: SquareGrid, number: u32) -> CellId {
+    let border: Vec<u32> = (0..grid.width() * grid.height())
+        .filter(|index| {
+            let (x, y) = (index % grid.width(), index / grid.width());
+            x == 0 || y == 0 || x + 1 == grid.width() || y + 1 == grid.height()
+        })
+        .collect();
+    CellId::new(border[number as usize % border.len()])
 }
 
 fn same_steps_by_steps_and_at_once<A: Generator<SquareGrid>>(
@@ -216,6 +227,65 @@ proptest! {
             prop_assert_eq!(path.last(), Some(&to));
             prop_assert!(path.windows(2).all(|pair| maze.is_open(pair[0], pair[1])));
             prop_assert!(path.len() >= shortest);
+        }
+    }
+
+    #[test]
+    fn the_wall_follower_finds_the_only_path_of_a_perfect_maze(
+        algorithm in algorithms(),
+        width in 2u32..=20,
+        height in 2u32..=20,
+        seed in any::<u64>(),
+        from in any::<u32>(),
+        to in any::<u32>(),
+    ) {
+        let maze = perfect(algorithm, width, height, seed)?;
+        let (from, to) = (cell(*maze.grid(), from), cell(*maze.grid(), to));
+        let only = BreadthFirst.solve(&maze, from, to);
+        for hand in [Hand::Left, Hand::Right] {
+            let found = WallFollower::new(hand).solve(&maze, from, to);
+            prop_assert_eq!(found.path(), only.path());
+        }
+    }
+
+    #[test]
+    fn the_wall_follower_joins_two_cells_of_the_border_whatever_the_loops(
+        algorithm in algorithms(),
+        width in 2u32..=20,
+        height in 2u32..=20,
+        seed in any::<u64>(),
+        braid in 0u8..=100,
+        from in any::<u32>(),
+        to in any::<u32>(),
+    ) {
+        let code = ShareCode::new(algorithm, width, height, Seed::new(seed), Percent::new(braid));
+        let maze = code.build().map_err(fail)?;
+        let (from, to) = (border_cell(*maze.grid(), from), border_cell(*maze.grid(), to));
+        for hand in [Hand::Left, Hand::Right] {
+            let found = WallFollower::new(hand).solve(&maze, from, to);
+            let path = found.path().ok_or_else(|| fail("the border is one wall"))?;
+            prop_assert_eq!((path.first(), path.last()), (Some(&from), Some(&to)));
+            prop_assert!(path.windows(2).all(|pair| maze.is_open(pair[0], pair[1])));
+        }
+    }
+
+    #[test]
+    fn the_wall_follower_ends_in_a_maze_with_loops_and_never_gives_a_wrong_path(
+        width in 2u32..=20,
+        height in 2u32..=20,
+        seed in any::<u64>(),
+        from in any::<u32>(),
+        to in any::<u32>(),
+    ) {
+        let maze = loopy(width, height, seed)?;
+        let (from, to) = (cell(*maze.grid(), from), cell(*maze.grid(), to));
+        for hand in [Hand::Left, Hand::Right] {
+            let found = WallFollower::new(hand).solve(&maze, from, to);
+            if let Some(path) = found.path() {
+                prop_assert_eq!(path.first(), Some(&from));
+                prop_assert_eq!(path.last(), Some(&to));
+                prop_assert!(path.windows(2).all(|pair| maze.is_open(pair[0], pair[1])));
+            }
         }
     }
 
