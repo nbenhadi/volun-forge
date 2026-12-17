@@ -1,3 +1,6 @@
+use std::cmp::Reverse;
+use std::collections::BinaryHeap;
+
 use crate::cell_set::CellSet;
 use crate::{CellId, Generator, Grid, Rng, Step};
 
@@ -14,7 +17,8 @@ use super::{neighbors_inside, pick, random_cell};
 ///
 /// Its mazes have long winding corridors.
 ///
-/// It works with any grid. The cells it cannot reach are left closed.
+/// Its time grows almost in proportion to the number of cells. It works with
+/// any grid. The cells it cannot reach are left closed.
 ///
 /// ```
 /// use volun_core::{Maze, SquareGrid};
@@ -32,56 +36,77 @@ pub struct HuntAndKill;
 
 impl<G: Grid> Generator<G> for HuntAndKill {
     fn steps(&self, grid: &G, mut rng: Rng) -> impl Iterator<Item = Step> {
-        let count = grid.cell_count();
-        let mut seen = CellSet::new(count);
-        let mut at = random_cell(count, &mut rng);
+        let mut border = Border::new(grid.cell_count());
+        let mut at = random_cell(grid.cell_count(), &mut rng);
         if let Some(start) = at {
-            seen.insert(start);
+            border.reach(grid, start);
         }
-        let mut first_unseen = 0;
         std::iter::from_fn(move || {
             if let Some(cell) = at {
-                let unseen = || neighbors_inside(grid, cell).filter(|other| !seen.contains(*other));
+                let unseen = || neighbors_inside(grid, cell).filter(|other| !border.seen(*other));
                 if let Some(next) = pick(unseen, &mut rng) {
-                    seen.insert(next);
+                    border.reach(grid, next);
                     at = Some(next);
                     return Some(Step::Open(cell, next));
                 }
             }
-            let (from, cell) = hunt(grid, &seen, &mut first_unseen, &mut rng)?;
-            seen.insert(cell);
+            let (from, cell) = border.hunt(grid, &mut rng)?;
+            border.reach(grid, cell);
             at = Some(cell);
             Some(Step::Open(from, cell))
         })
     }
 }
 
-// The cells before `first_unseen` are all seen, so the next hunt does not look at them.
-fn hunt<G: Grid>(
-    grid: &G,
-    seen: &CellSet,
-    first_unseen: &mut u32,
-    rng: &mut Rng,
-) -> Option<(CellId, CellId)> {
-    while grid.contains(CellId::new(*first_unseen)) && seen.contains(CellId::new(*first_unseen)) {
-        *first_unseen = first_unseen.saturating_add(1);
+struct Border {
+    reached: CellSet,
+    queued: CellSet,
+    cells: BinaryHeap<Reverse<CellId>>,
+}
+
+impl Border {
+    fn new(cell_count: usize) -> Self {
+        Self {
+            reached: CellSet::new(cell_count),
+            queued: CellSet::new(cell_count),
+            cells: BinaryHeap::new(),
+        }
     }
-    (*first_unseen..)
-        .map(CellId::new)
-        .take_while(|cell| grid.contains(*cell))
-        .filter(|cell| !seen.contains(*cell))
-        .find_map(|cell| {
-            let seen_neighbors =
-                || neighbors_inside(grid, cell).filter(|other| seen.contains(*other));
-            Some((pick(seen_neighbors, rng)?, cell))
-        })
+
+    fn seen(&self, cell: CellId) -> bool {
+        self.reached.contains(cell)
+    }
+
+    fn reach<G: Grid>(&mut self, grid: &G, cell: CellId) {
+        self.reached.insert(cell);
+        for other in neighbors_inside(grid, cell) {
+            if !self.seen(other) && self.queued.insert(other) {
+                self.cells.push(Reverse(other));
+            }
+        }
+    }
+
+    // The smallest queued cell is what a look from the first cell finds.
+    fn hunt<G: Grid>(&mut self, grid: &G, rng: &mut Rng) -> Option<(CellId, CellId)> {
+        while let Some(Reverse(cell)) = self.cells.pop() {
+            if self.seen(cell) {
+                continue;
+            }
+            let seen_neighbors = || neighbors_inside(grid, cell).filter(|other| self.seen(*other));
+            if let Some(from) = pick(seen_neighbors, rng) {
+                return Some((from, cell));
+            }
+        }
+        None
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::testing::{
-        DeadEnds, Islands, Ring, check_contract, check_ignores_outside_neighbors, open_steps,
+        Counting, DeadEnds, Islands, Ring, check_contract, check_ignores_outside_neighbors,
+        open_steps,
     };
     use crate::{Maze, Seed, SquareGrid};
 
@@ -129,6 +154,16 @@ mod tests {
                 (1, 2)
             ]
         );
+        Ok(())
+    }
+
+    #[test]
+    fn the_hunt_does_not_look_again_at_the_cells_it_passed()
+    -> Result<(), Box<dyn std::error::Error>> {
+        const MOST_ASKED_FOR_A_CELL: u64 = 40;
+        let maze = Maze::generate(Counting::new(1000, 1000)?, &HuntAndKill, Seed::new(1))?;
+        let cells = u64::try_from(maze.grid().cell_count())?;
+        assert!(maze.grid().asked() <= MOST_ASKED_FOR_A_CELL * cells);
         Ok(())
     }
 
