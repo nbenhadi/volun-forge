@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use criterion::{BenchmarkId, Criterion, criterion_group, criterion_main};
 use volun_core::generators::{
-    AldousBroder, BinaryTree, DepthFirst, HuntAndKill, Kruskal, Prim, RecursiveDivision,
+    AldousBroder, BinaryTree, DepthFirst, Eller, HuntAndKill, Kruskal, Prim, RecursiveDivision,
     Sidewinder, Wilson,
 };
 use volun_core::{Generator, Maze, Seed, SquareGrid};
@@ -36,6 +36,7 @@ fn generators(criterion: &mut Criterion) {
     measure(criterion, "sidewinder", &Sidewinder);
     measure(criterion, "depth-first", &DepthFirst);
     measure(criterion, "wilson", &Wilson);
+    measure(criterion, "eller", &Eller);
     measure(criterion, "hunt-and-kill", &HuntAndKill);
     measure(criterion, "kruskal", &Kruskal);
     measure(criterion, "prim", &Prim);
