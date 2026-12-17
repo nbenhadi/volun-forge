@@ -9,8 +9,8 @@ use criterion::{
 use volun_core::generators::{DepthFirst, Wilson};
 use volun_core::solvers::DepthFirst as DepthFirstSolver;
 use volun_core::solvers::{
-    AStar, BidirectionalBreadthFirst, BreadthFirst, FlowField, GreedyBestFirst, NoHeuristic,
-    WallFollower,
+    AStar, BidirectionalBreadthFirst, BreadthFirst, Dijkstra, FlowField, GreedyBestFirst,
+    NoHeuristic, WallFollower,
 };
 use volun_core::{Maze, Percent, Solver, SquareGrid};
 
@@ -31,6 +31,7 @@ fn measure_all(criterion: &mut Criterion, name: &str, maze: &Maze<SquareGrid>) {
     group.measurement_time(Duration::from_secs(5));
     measure(&mut group, "bfs", maze, &BreadthFirst);
     measure(&mut group, "dfs", maze, &DepthFirstSolver);
+    measure(&mut group, "dijkstra", maze, &Dijkstra::unit());
     measure(&mut group, "wall-follower", maze, &WallFollower::default());
     measure(
         &mut group,
