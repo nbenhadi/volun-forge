@@ -7,11 +7,13 @@
 mod a_star;
 mod bidirectional_breadth_first;
 mod breadth_first;
+mod depth_first;
 mod flow_field;
 
 pub use a_star::{AStar, Heuristic, Manhattan, NoHeuristic};
 pub use bidirectional_breadth_first::BidirectionalBreadthFirst;
 pub use breadth_first::BreadthFirst;
+pub use depth_first::DepthFirst;
 pub use flow_field::FlowField;
 
 use crate::{CellId, Grid, Maze, Solution};
