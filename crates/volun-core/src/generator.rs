@@ -34,7 +34,6 @@ pub enum Step {
 /// ```
 /// use volun_core::{CellId, Generator, Grid, Maze, Rng, Seed, SquareGrid, Step};
 ///
-/// /// Opens one passage, from the first cell to its first neighbor.
 /// struct First;
 ///
 /// impl<G: Grid> Generator<G> for First {
@@ -48,6 +47,8 @@ pub enum Step {
 /// assert_eq!(maze.passage_count(), 1);
 /// # Ok::<(), Box<dyn std::error::Error>>(())
 /// ```
+///
+/// The example generator opens one passage, from the first cell to its first neighbor.
 ///
 /// # Implementing
 ///

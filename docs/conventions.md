@@ -75,7 +75,7 @@ How to write it:
 - It shows the usual use, not the rare cases. The rare cases are tests.
 - It uses `?` with a hidden `# Ok::<(), Box<dyn std::error::Error>>(())`, never `unwrap`.
 - `ignore` and `no_run` need a cause written next to them. `compile_fail` is checked to fail for the right reason.
-- An example is from 3 to 10 lines. A longer one is a file in `examples/`, which starts with `//!` and the command to run it.
+- An example is from 3 to 10 lines, not counting the hidden ones. A longer one is a file in `examples/`, which starts with `//!` and the command to run it.
 
 ## Comments in Rust
 

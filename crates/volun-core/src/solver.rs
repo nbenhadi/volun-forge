@@ -50,10 +50,8 @@ impl Solution {
 /// # Examples
 ///
 /// ```
-/// use volun_core::generators::DepthFirst;
-/// use volun_core::{CellId, Grid, Maze, Solution, Solver, SquareGrid};
+/// use volun_core::{CellId, Grid, Maze, Solution, Solver, SquareGrid, generators::DepthFirst};
 ///
-/// /// Finds a path only between two cells that touch.
 /// struct Adjacent;
 ///
 /// impl<G: Grid> Solver<G> for Adjacent {
@@ -67,6 +65,8 @@ impl Solution {
 /// assert_eq!(solution.path().map(<[CellId]>::len), Some(2));
 /// # Ok::<(), Box<dyn std::error::Error>>(())
 /// ```
+///
+/// The example solver finds a path only between two cells that touch.
 ///
 /// # Implementing
 ///
