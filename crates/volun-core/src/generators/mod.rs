@@ -8,6 +8,7 @@
 mod aldous_broder;
 mod binary_tree;
 mod depth_first;
+mod eller;
 mod hunt_and_kill;
 mod kruskal;
 mod prim;
@@ -18,6 +19,7 @@ mod wilson;
 pub use aldous_broder::AldousBroder;
 pub use binary_tree::BinaryTree;
 pub use depth_first::DepthFirst;
+pub use eller::Eller;
 pub use hunt_and_kill::HuntAndKill;
 pub use kruskal::Kruskal;
 pub use prim::Prim;

@@ -40,6 +40,17 @@ impl UnionFind {
         true
     }
 
+    /// Gives the cell that stands for the group of `cell`, or nothing when the
+    /// cell is outside the grid. Two cells are in the same group when they
+    /// give the same cell.
+    pub(crate) fn find(&mut self, cell: CellId) -> Option<CellId> {
+        if cell.index() >= self.parent.len() {
+            return None;
+        }
+        let root = self.root(cell.index());
+        u32::try_from(root).ok().map(CellId::new)
+    }
+
     fn root(&mut self, mut index: usize) -> usize {
         while self.parent[index] != index {
             self.parent[index] = self.parent[self.parent[index]];
@@ -99,5 +110,19 @@ mod tests {
         let mut groups = UnionFind::new(count as usize);
         assert!((1..count).all(|next| groups.union(id(next - 1), id(next))));
         assert!(!groups.union(id(0), id(count - 1)));
+    }
+
+    #[test]
+    fn cells_of_one_group_find_the_same_cell() {
+        let mut groups = UnionFind::new(4);
+        groups.union(id(0), id(1));
+        assert_eq!(groups.find(id(0)), groups.find(id(1)));
+        assert_ne!(groups.find(id(0)), groups.find(id(2)));
+        assert!(groups.find(id(0)).is_some());
+    }
+
+    #[test]
+    fn a_cell_outside_the_grid_has_no_group() {
+        assert_eq!(UnionFind::new(2).find(id(2)), None);
     }
 }

@@ -2,7 +2,7 @@ use std::fmt;
 use std::str::FromStr;
 
 use crate::generators::{
-    AldousBroder, BinaryTree, DepthFirst, HuntAndKill, Kruskal, Prim, RecursiveDivision,
+    AldousBroder, BinaryTree, DepthFirst, Eller, HuntAndKill, Kruskal, Prim, RecursiveDivision,
     Sidewinder, Wilson,
 };
 use crate::{GridError, Limits, Maze, MazeError, Percent, Seed, SquareGrid};
@@ -26,6 +26,8 @@ pub enum Algorithm {
     BinaryTree,
     /// [`DepthFirst`](crate::generators::DepthFirst).
     DepthFirst,
+    /// [`Eller`](crate::generators::Eller).
+    Eller,
     /// [`HuntAndKill`](crate::generators::HuntAndKill).
     HuntAndKill,
     /// [`Kruskal`](crate::generators::Kruskal).
@@ -46,6 +48,7 @@ impl Algorithm {
         Self::AldousBroder,
         Self::BinaryTree,
         Self::DepthFirst,
+        Self::Eller,
         Self::HuntAndKill,
         Self::Kruskal,
         Self::Prim,
@@ -61,6 +64,7 @@ impl Algorithm {
             Self::AldousBroder => "aldous-broder",
             Self::BinaryTree => "binary-tree",
             Self::DepthFirst => "depth-first",
+            Self::Eller => "eller",
             Self::HuntAndKill => "hunt-and-kill",
             Self::Kruskal => "kruskal",
             Self::Prim => "prim",
@@ -230,6 +234,7 @@ impl ShareCode {
             Algorithm::AldousBroder => builder.generator(AldousBroder).build()?,
             Algorithm::BinaryTree => builder.generator(BinaryTree).build()?,
             Algorithm::DepthFirst => builder.generator(DepthFirst).build()?,
+            Algorithm::Eller => builder.generator(Eller).build()?,
             Algorithm::HuntAndKill => builder.generator(HuntAndKill).build()?,
             Algorithm::Kruskal => builder.generator(Kruskal).build()?,
             Algorithm::Prim => builder.generator(Prim).build()?,
@@ -332,7 +337,7 @@ mod tests {
     #[test]
     fn the_list_of_algorithms_is_a_slice_that_can_grow() {
         let all: &[Algorithm] = Algorithm::ALL;
-        assert_eq!(all.len(), 9);
+        assert_eq!(all.len(), 10);
     }
 
     #[test]
@@ -347,6 +352,7 @@ mod tests {
                 "aldous-broder",
                 "binary-tree",
                 "depth-first",
+                "eller",
                 "hunt-and-kill",
                 "kruskal",
                 "prim",
