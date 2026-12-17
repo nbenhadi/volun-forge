@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use criterion::{BenchmarkId, Criterion, criterion_group, criterion_main};
 use volun_core::generators::{
-    BinaryTree, DepthFirst, Kruskal, RecursiveDivision, Sidewinder, Wilson,
+    AldousBroder, BinaryTree, DepthFirst, Kruskal, RecursiveDivision, Sidewinder, Wilson,
 };
 use volun_core::{Generator, Maze, Seed, SquareGrid};
 
@@ -30,6 +30,7 @@ fn measure<A: Generator<SquareGrid>>(criterion: &mut Criterion, name: &str, gene
 }
 
 fn generators(criterion: &mut Criterion) {
+    measure(criterion, "aldous-broder", &AldousBroder);
     measure(criterion, "binary-tree", &BinaryTree);
     measure(criterion, "sidewinder", &Sidewinder);
     measure(criterion, "depth-first", &DepthFirst);
