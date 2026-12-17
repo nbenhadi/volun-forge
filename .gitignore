@@ -20,7 +20,6 @@ dist/
 # benchmarks and coverage
 criterion/
 coverage/
-mutants.out*/
 
 # editors and system
 .DS_Store

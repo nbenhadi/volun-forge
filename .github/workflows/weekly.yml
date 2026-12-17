@@ -58,9 +58,9 @@ jobs:
 
       - name: Look for mutants that survive
         run: |
-          cargo mutants --locked --workspace --all-features || test $? -eq 2
+          cargo mutants --cargo-arg=--locked --workspace --all-features --output target || test $? -eq 2
           {
-            printf '## Mutants\n\nSurvived: %s\n\n```text\n' "$(wc -l < mutants.out/missed.txt)"
-            cat mutants.out/missed.txt
+            printf '## Mutants\n\nSurvived: %s\n\n```text\n' "$(wc -l < target/mutants.out/missed.txt)"
+            cat target/mutants.out/missed.txt
             printf '```\n'
           } >> "$GITHUB_STEP_SUMMARY"
