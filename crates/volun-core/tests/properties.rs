@@ -12,8 +12,8 @@ use volun_core::generators::{
 };
 use volun_core::solvers::DepthFirst as DepthFirstSolver;
 use volun_core::solvers::{
-    AStar, BidirectionalBreadthFirst, BreadthFirst, FlowField, GreedyBestFirst, Hand, NoHeuristic,
-    WallFollower,
+    AStar, BidirectionalBreadthFirst, BreadthFirst, Dijkstra, FlowField, GreedyBestFirst, Hand,
+    NoHeuristic, WallFollower,
 };
 use volun_core::{
     Algorithm, CellId, Generator, Grid, Limits, Maze, MazeError, Percent, Rng, Seed, ShareCode,
@@ -77,6 +77,32 @@ fn border_cell(grid: SquareGrid, number: u32) -> CellId {
         })
         .collect();
     CellId::new(border[number as usize % border.len()])
+}
+
+fn cheapest(
+    maze: &Maze<SquareGrid>,
+    cost: &impl Fn(CellId) -> u32,
+    from: CellId,
+    to: CellId,
+) -> Option<u64> {
+    let mut totals = vec![None; maze.grid().cell_count()];
+    totals[from.index()] = Some(0_u64);
+    let mut changed = true;
+    while std::mem::take(&mut changed) {
+        for (a, b) in maze.grid().edges().filter(|(a, b)| maze.is_open(*a, *b)) {
+            for (start, end) in [(a, b), (b, a)] {
+                let Some(total) = totals[start.index()] else {
+                    continue;
+                };
+                let through = total + u64::from(cost(end));
+                if totals[end.index()].is_none_or(|old| through < old) {
+                    totals[end.index()] = Some(through);
+                    changed = true;
+                }
+            }
+        }
+    }
+    totals[to.index()]
 }
 
 fn same_steps_by_steps_and_at_once<A: Generator<SquareGrid>>(
@@ -192,6 +218,7 @@ proptest! {
             BidirectionalBreadthFirst.solve(&maze, from, to),
             AStar::manhattan().solve(&maze, from, to),
             AStar::new(NoHeuristic).solve(&maze, from, to),
+            Dijkstra::unit().solve(&maze, from, to),
         ]
         .map(|solution| solution.path().map(<[CellId]>::to_vec));
         let first = lengths[0].clone().ok_or_else(|| fail("a maze with loops is connected"))?;
@@ -228,6 +255,26 @@ proptest! {
             prop_assert!(path.windows(2).all(|pair| maze.is_open(pair[0], pair[1])));
             prop_assert!(path.len() >= shortest);
         }
+    }
+
+    #[test]
+    fn dijkstra_finds_the_cheapest_path_whatever_the_costs(
+        width in 2u32..=20,
+        height in 2u32..=20,
+        seed in any::<u64>(),
+        from in any::<u32>(),
+        to in any::<u32>(),
+        costs in prop::collection::vec(0u32..10, 1..=400),
+    ) {
+        let maze = loopy(width, height, seed)?;
+        let (from, to) = (cell(*maze.grid(), from), cell(*maze.grid(), to));
+        let cost = |cell: CellId| costs[cell.index() % costs.len()];
+        let found = Dijkstra::new(&cost).solve(&maze, from, to);
+        let path = found.path().ok_or_else(|| fail("a maze with loops is connected"))?;
+        prop_assert_eq!((path.first(), path.last()), (Some(&from), Some(&to)));
+        prop_assert!(path.windows(2).all(|pair| maze.is_open(pair[0], pair[1])));
+        let spent: u64 = path.iter().skip(1).map(|cell| u64::from(cost(*cell))).sum();
+        prop_assert_eq!(Some(spent), cheapest(&maze, &cost, from, to));
     }
 
     #[test]
