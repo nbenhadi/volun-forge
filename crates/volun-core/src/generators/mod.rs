@@ -8,6 +8,7 @@
 mod aldous_broder;
 mod binary_tree;
 mod depth_first;
+mod hunt_and_kill;
 mod kruskal;
 mod recursive_division;
 mod sidewinder;
@@ -16,6 +17,7 @@ mod wilson;
 pub use aldous_broder::AldousBroder;
 pub use binary_tree::BinaryTree;
 pub use depth_first::DepthFirst;
+pub use hunt_and_kill::HuntAndKill;
 pub use kruskal::Kruskal;
 pub use recursive_division::RecursiveDivision;
 pub use sidewinder::Sidewinder;
