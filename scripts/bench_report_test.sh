@@ -18,6 +18,8 @@ estimate "generate_binary-tree/1000x1000" 17100000.0
 estimate "generate_wilson/100x100" 1354000.0
 estimate "solve_with-loops-200x200/bfs" 1140000.0
 estimate "solve_with-loops-200x200/a-star" 1920000.0
+estimate "flow-field_perfect-100x100/build" 41000.0
+estimate "flow-field_perfect-100x100/rebuild" 38000.0
 
 report=$("$here/bench_report.sh" "$fixture")
 
@@ -28,4 +30,7 @@ expect_line "$report" "| \`wilson\` | 1.354 | - |"
 expect_line "$report" "| Solver | with-loops-200x200 |"
 expect_line "$report" "| \`a-star\` | 1.920 |"
 expect_line "$report" "| \`bfs\` | 1.140 |"
+expect_line "$report" "| Flow field | perfect-100x100 |"
+expect_line "$report" "| \`build\` | 0.041 |"
+expect_line "$report" "| \`rebuild\` | 0.038 |"
 printf 'ok\n'
