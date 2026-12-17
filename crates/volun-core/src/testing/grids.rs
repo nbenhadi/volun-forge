@@ -1,4 +1,5 @@
-use crate::{CellId, Grid};
+use crate::shape::outline;
+use crate::{CellId, Grid, Point, Segment, Shape};
 
 /// A grid in a circle: every cell touches the next one and the previous one.
 pub(crate) struct Ring(pub u32);
@@ -76,5 +77,57 @@ impl Grid for Line {
             .flatten()
             .filter(move |next| *next < count && index < count)
             .map(CellId::new)
+    }
+}
+
+/// A grid of three square cells in the shape of an L: 0 and 1 side by side, and 2 under 1.
+pub(crate) struct Ell;
+
+impl Grid for Ell {
+    fn cell_count(&self) -> usize {
+        3
+    }
+
+    fn neighbors(&self, cell: CellId) -> impl Iterator<Item = CellId> {
+        let neighbors: &[u32] = match cell.index() {
+            1 => &[0, 2],
+            0 | 2 => &[1],
+            _ => &[],
+        };
+        neighbors.iter().copied().map(CellId::new)
+    }
+}
+
+impl Shape for Ell {
+    fn wall(&self, first: CellId, second: CellId) -> Option<Segment> {
+        let pair = (
+            first.index().min(second.index()),
+            first.index().max(second.index()),
+        );
+        match pair {
+            (0, 1) => Some(Segment::new(Point::new(1.0, 0.0), Point::new(1.0, 1.0))),
+            (1, 2) => Some(Segment::new(Point::new(1.0, 1.0), Point::new(2.0, 1.0))),
+            _ => None,
+        }
+    }
+
+    fn border(&self) -> impl Iterator<Item = Segment> {
+        outline([
+            (0.0, 0.0),
+            (2.0, 0.0),
+            (2.0, 2.0),
+            (1.0, 2.0),
+            (1.0, 1.0),
+            (0.0, 1.0),
+        ])
+    }
+
+    fn center(&self, cell: CellId) -> Option<Point> {
+        match cell.index() {
+            0 => Some(Point::new(0.5, 0.5)),
+            1 => Some(Point::new(1.5, 0.5)),
+            2 => Some(Point::new(1.5, 1.5)),
+            _ => None,
+        }
     }
 }

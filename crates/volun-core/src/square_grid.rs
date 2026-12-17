@@ -1,4 +1,5 @@
-use crate::{CellId, Grid, Limits};
+use crate::shape::outline;
+use crate::{CellId, Grid, Limits, Point, Segment, Shape};
 
 /// The error of building a grid.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
@@ -106,6 +107,32 @@ impl Grid for SquareGrid {
             .flatten()
             .map(move |(nx, ny)| CellId::new(ny * width + nx))
         })
+    }
+}
+
+impl Shape for SquareGrid {
+    fn wall(&self, first: CellId, second: CellId) -> Option<Segment> {
+        let (first_x, first_y) = self.position(first)?;
+        let (second_x, second_y) = self.position(second)?;
+        let (x, y) = (
+            f64::from(first_x.max(second_x)),
+            f64::from(first_y.max(second_y)),
+        );
+        match (first_x.abs_diff(second_x), first_y.abs_diff(second_y)) {
+            (1, 0) => Some(Segment::new(Point::new(x, y), Point::new(x, y + 1.0))),
+            (0, 1) => Some(Segment::new(Point::new(x, y), Point::new(x + 1.0, y))),
+            _ => None,
+        }
+    }
+
+    fn border(&self) -> impl Iterator<Item = Segment> {
+        let (width, height) = (f64::from(self.width), f64::from(self.height));
+        outline([(0.0, 0.0), (width, 0.0), (width, height), (0.0, height)])
+    }
+
+    fn center(&self, cell: CellId) -> Option<Point> {
+        let (x, y) = self.position(cell)?;
+        Some(Point::new(f64::from(x) + 0.5, f64::from(y) + 0.5))
     }
 }
 
