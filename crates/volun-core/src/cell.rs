@@ -1,4 +1,17 @@
 /// Identifies a cell inside a grid.
+///
+/// It is a number from 0 to one less than the number of cells. Each grid decides which number
+/// each cell has. A [`SquareGrid`](crate::SquareGrid) counts row by row.
+///
+/// ```
+/// use volun_core::{CellId, SquareGrid};
+///
+/// let grid = SquareGrid::new(3, 2)?;
+/// let cell = CellId::new(4);
+/// assert_eq!(grid.position(cell), Some((1, 1)));
+/// assert_eq!(grid.cell(1, 1), Some(cell));
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct CellId(u32);
 

@@ -1,5 +1,16 @@
 /// The number that decides every random choice. The same seed always gives the
 /// same maze.
+///
+/// ```
+/// use volun_core::generators::DepthFirst;
+/// use volun_core::{Maze, Seed, SquareGrid};
+///
+/// let grid = SquareGrid::new(5, 5)?;
+/// let first = Maze::generate(grid, &DepthFirst, Seed::new(7))?;
+/// let again = Maze::generate(grid, &DepthFirst, Seed::new(7))?;
+/// assert_eq!(first, again);
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Seed(u64);
 

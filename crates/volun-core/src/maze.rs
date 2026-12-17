@@ -4,6 +4,16 @@ use crate::cell_set::CellSet;
 use crate::{CellId, Generator, Grid, Rng, Seed, Solution, Solver, Step};
 
 /// The error of changing a passage.
+///
+/// ```
+/// use volun_core::{CellId, Maze, MazeError, SquareGrid};
+///
+/// let mut maze = Maze::new(SquareGrid::new(3, 1)?);
+/// let far = maze.open(CellId::new(0), CellId::new(2));
+/// assert_eq!(far, Err(MazeError::NotNeighbors));
+/// assert_eq!(maze.set_entry(CellId::new(9)), Err(MazeError::OutsideGrid));
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
 #[non_exhaustive]
 pub enum MazeError {
@@ -56,6 +66,15 @@ impl<G: Grid> Maze<G> {
     }
 
     /// Makes a maze in `grid` with a generator, from the first step to the last.
+    ///
+    /// ```
+    /// use volun_core::generators::DepthFirst;
+    /// use volun_core::{Maze, Seed, SquareGrid};
+    ///
+    /// let maze = Maze::generate(SquareGrid::new(8, 8)?, &DepthFirst, Seed::new(1))?;
+    /// assert!(maze.is_perfect());
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
     ///
     /// # Errors
     ///
@@ -190,6 +209,17 @@ impl<G: Grid> Maze<G> {
     }
 
     /// Looks for a path between two cells with a solver.
+    ///
+    /// ```
+    /// use volun_core::generators::DepthFirst;
+    /// use volun_core::solvers::BreadthFirst;
+    /// use volun_core::{Maze, Seed, SquareGrid};
+    ///
+    /// let maze = Maze::generate(SquareGrid::new(8, 8)?, &DepthFirst, Seed::new(1))?;
+    /// let solution = maze.solve(&BreadthFirst, maze.entry(), maze.exit());
+    /// assert!(solution.path().is_some());
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
     #[must_use]
     pub fn solve<S: Solver<G>>(&self, solver: &S, from: CellId, to: CellId) -> Solution {
         solver.solve(self, from, to)
@@ -264,6 +294,18 @@ fn slot_bit(slot: usize) -> Option<u8> {
 }
 
 /// The cells reached by [`Maze::walk`], nearest first.
+///
+/// ```
+/// use volun_core::generators::DepthFirst;
+/// use volun_core::{Maze, SquareGrid};
+///
+/// let maze = Maze::builder(SquareGrid::new(4, 3)?)
+///     .generator(DepthFirst)
+///     .seed(7)
+///     .build()?;
+/// assert_eq!(maze.walk(maze.entry()).count(), 12);
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
 #[derive(Debug)]
 pub struct Walk<'a, G: Grid> {
     maze: &'a Maze<G>,

@@ -11,6 +11,17 @@ impl<G: Grid> Maze<G> {
     /// A passage is never closed, so a maze that is connected stays connected.
     /// A cell that has a single neighbor in the grid stays a dead end.
     ///
+    /// ```
+    /// use volun_core::generators::DepthFirst;
+    /// use volun_core::{Maze, Percent, Seed, SquareGrid};
+    ///
+    /// let mut maze = Maze::generate(SquareGrid::new(10, 10)?, &DepthFirst, Seed::new(1))?;
+    /// let before = maze.dead_ends().count();
+    /// maze.braid(Percent::new(50), Seed::new(2))?;
+    /// assert!(maze.dead_ends().count() < before);
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
+    ///
     /// # Errors
     ///
     /// Returns [`MazeError::NotNeighbors`] if the grid gives a neighbor that

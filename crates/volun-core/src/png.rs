@@ -3,6 +3,14 @@ use crate::raster::Canvas;
 use crate::{Limits, Maze, Point, Segment, Shape, Solution};
 
 /// The error of drawing a maze as PNG.
+///
+/// ```
+/// use volun_core::{Maze, PngError, SquareGrid};
+///
+/// let maze = Maze::new(SquareGrid::new(3, 3)?);
+/// assert_eq!(maze.to_png(0), Err(PngError::Empty));
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 #[non_exhaustive]
 pub enum PngError {
@@ -114,10 +122,7 @@ impl<G: Shape> Maze<G> {
     }
 }
 
-/// Where the cells go on the image.
-///
-/// A wall is as wide as a tenth of a cell, and at least a pixel. The cells are placed so that a
-/// wall falls on the center of its pixels, which keeps it sharp.
+// The cells are placed so that a wall falls on the center of its pixels, which keeps it sharp.
 struct Layout {
     left: f64,
     top: f64,
@@ -227,7 +232,6 @@ mod tests {
         })
     }
 
-    /// The pixel where the middle of a wall falls, with a margin of one pixel and ten per cell.
     #[allow(
         clippy::cast_possible_truncation,
         clippy::cast_sign_loss,

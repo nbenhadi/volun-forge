@@ -1,6 +1,19 @@
 use crate::{CellId, Grid, Rng};
 
-/// One change that a generator makes to a maze.
+/// One change that a generator makes to a maze: it opens or closes the passage between two
+/// cells.
+///
+/// ```
+/// use volun_core::{CellId, Maze, SquareGrid, Step};
+///
+/// let mut maze = Maze::new(SquareGrid::new(2, 1)?);
+/// let (a, b) = (CellId::new(0), CellId::new(1));
+/// maze.apply(Step::Open(a, b))?;
+/// assert!(maze.is_open(a, b));
+/// maze.apply(Step::Close(a, b))?;
+/// assert!(!maze.is_open(a, b));
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[non_exhaustive]
 pub enum Step {

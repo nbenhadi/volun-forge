@@ -10,6 +10,13 @@ use crate::{GridError, Limits, Maze, MazeError, Percent, Seed, SquareGrid};
 const GENERATION: u32 = 1;
 
 /// A generator that a share code can name.
+///
+/// ```
+/// use volun_core::Algorithm;
+///
+/// assert_eq!(Algorithm::Wilson.name(), "wilson");
+/// assert!(Algorithm::ALL.contains(&Algorithm::DepthFirst));
+/// ```
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[non_exhaustive]
 pub enum Algorithm {
@@ -68,6 +75,12 @@ impl Algorithm {
 }
 
 /// The error of reading or building a share code.
+///
+/// ```
+/// use volun_core::{ShareCode, ShareCodeError};
+///
+/// assert_eq!("nonsense".parse::<ShareCode>(), Err(ShareCodeError::NotACode));
+/// ```
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 #[non_exhaustive]
 pub enum ShareCodeError {
@@ -181,6 +194,14 @@ impl ShareCode {
     ///
     /// A code can come from anywhere, so a size over the default limit gives an
     /// error and asks for no memory.
+    ///
+    /// ```
+    /// use volun_core::ShareCode;
+    ///
+    /// let code: ShareCode = "VF1-wilson-8x6-42".parse()?;
+    /// assert!(code.build()?.is_perfect());
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
     ///
     /// # Errors
     ///

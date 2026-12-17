@@ -5,6 +5,14 @@ use crate::{CellId, Grid, GridError, Limits, Maze, MazeError, SquareGrid};
 const FORMAT: u32 = 1;
 
 /// The error of reading a maze from JSON.
+///
+/// ```
+/// use volun_core::export::JsonError;
+/// use volun_core::{Maze, SquareGrid};
+///
+/// let maze = Maze::<SquareGrid>::from_json("this is not json");
+/// assert!(matches!(maze, Err(JsonError::Syntax(_))));
+/// ```
 #[derive(Debug, thiserror::Error)]
 #[non_exhaustive]
 pub enum JsonError {

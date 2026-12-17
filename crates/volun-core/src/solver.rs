@@ -2,6 +2,19 @@ use crate::{CellId, Grid, Maze};
 
 /// What a solver found: the cells it visited, in order, and the path if there
 /// is one.
+///
+/// ```
+/// use volun_core::generators::DepthFirst;
+/// use volun_core::solvers::BreadthFirst;
+/// use volun_core::{Maze, Seed, SquareGrid};
+///
+/// let maze = Maze::generate(SquareGrid::new(10, 10)?, &DepthFirst, Seed::new(1))?;
+/// let solution = maze.solve(&BreadthFirst, maze.entry(), maze.exit());
+/// let path = solution.path().ok_or("a perfect maze has a path")?;
+/// assert_eq!(path.last(), Some(&maze.exit()));
+/// assert!(solution.visited().len() >= path.len());
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Solution {
     visited: Vec<CellId>,
