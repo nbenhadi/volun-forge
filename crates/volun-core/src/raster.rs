@@ -1,9 +1,6 @@
 use crate::Point;
 
-/// A picture of red, green and blue pixels that lines are drawn on, one color at a time.
-///
-/// A line is first drawn into a layer of coverage, and the layer is then painted with a color. Two
-/// lines that meet in the same layer do not make the joint darker.
+// A line goes into a layer first, so two lines that meet do not make the joint darker.
 pub(crate) struct Canvas {
     width: u32,
     height: u32,
@@ -12,7 +9,6 @@ pub(crate) struct Canvas {
 }
 
 impl Canvas {
-    /// Creates a white canvas.
     pub(crate) fn new(width: u32, height: u32) -> Self {
         let count = width as usize * height as usize;
         Self {
@@ -23,8 +19,6 @@ impl Canvas {
         }
     }
 
-    /// Draws a line with round ends into the layer. The pixel `(x, y)` has its center at
-    /// `(x + 0.5, y + 0.5)`.
     pub(crate) fn stroke(&mut self, from: Point, to: Point, half_width: f64) {
         let reach = half_width + 1.0;
         let columns = span(
@@ -47,7 +41,6 @@ impl Canvas {
         }
     }
 
-    /// Paints the layer with a color and empties it.
     pub(crate) fn paint(&mut self, rgb: [u8; 3]) {
         let (pixels, _) = self.pixels.as_chunks_mut::<3>();
         for (pixel, covered) in pixels.iter_mut().zip(&mut self.coverage) {
@@ -60,13 +53,11 @@ impl Canvas {
         }
     }
 
-    /// Gives the pixels as red, green and blue bytes, row by row.
     pub(crate) fn into_rgb(self) -> Vec<u8> {
         self.pixels
     }
 }
 
-/// The pixels of one side that a line can touch, cut to the canvas. It is empty if there is none.
 #[allow(
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
@@ -79,7 +70,6 @@ fn span(low: f64, high: f64, size: u32) -> std::ops::Range<u32> {
     start..end
 }
 
-/// How much of a pixel a line covers, from 0 to 255.
 #[allow(
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
