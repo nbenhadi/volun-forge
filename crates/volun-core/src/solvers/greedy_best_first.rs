@@ -11,8 +11,7 @@ use super::{Heuristic, Manhattan, trace, trivial};
 ///
 /// It uses a [`Heuristic`] to guess the steps left, and it does not count the
 /// steps already taken. It finds a path, but not always the one with the
-/// fewest steps. With [`Manhattan`] it looks at far fewer cells when the goal
-/// is in the open.
+/// fewest steps.
 ///
 /// Cells with the same guess are taken by the smaller cell first. The visited
 /// cells are the ones it reached, in the order it first reached them. It
