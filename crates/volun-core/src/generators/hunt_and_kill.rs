@@ -3,12 +3,14 @@ use crate::{CellId, Generator, Grid, Rng, Step};
 
 use super::{neighbors_inside, pick, random_cell};
 
-/// The hunt and kill algorithm: a walk that, when it is stuck, hunts for a new place to start.
+/// The hunt and kill algorithm: a walk that, when it is stuck, hunts for a
+/// new place to start.
 ///
-/// It starts at a random cell and goes to a random neighbor it has not seen, until it has none.
-/// Then it hunts: it looks through the grid, from the first cell on, for a cell it has not seen
-/// that touches one it has seen. It opens a passage between them and walks again from that cell.
-/// It ends when the hunt finds no cell.
+/// It starts at a random cell and goes to a random neighbor it has not seen,
+/// until it has none. Then it hunts: it looks through the grid, from the
+/// first cell on, for a cell it has not seen that touches one it has seen.
+/// It opens a passage between them and walks again from that cell. It ends
+/// when the hunt finds no cell.
 ///
 /// Its mazes have long winding corridors.
 ///
@@ -54,8 +56,7 @@ impl<G: Grid> Generator<G> for HuntAndKill {
     }
 }
 
-/// Finds the first cell that is not seen and touches one that is, with a random seen neighbor of
-/// it. The cells before `first_unseen` are all seen, so the next hunt does not look at them.
+// The cells before `first_unseen` are all seen, so the next hunt does not look at them.
 fn hunt<G: Grid>(
     grid: &G,
     seen: &CellSet,
