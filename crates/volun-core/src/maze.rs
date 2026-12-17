@@ -23,6 +23,9 @@ pub enum MazeError {
     /// The cell is not in the grid.
     #[error("the cell is not in the grid")]
     OutsideGrid,
+    /// No maze met the target before the attempts ran out.
+    #[error("no maze met the target")]
+    TargetNotMet,
 }
 
 /// A maze: a grid and the passages that are open between its cells.
@@ -195,6 +198,12 @@ impl<G: Grid> Maze<G> {
             .enumerate()
             .filter(move |(slot, _)| slot_bit(*slot).is_some_and(|bit| open & bit != 0))
             .map(|(_, neighbor)| neighbor)
+    }
+
+    /// Gives back the grid and drops the passages.
+    #[must_use]
+    pub fn into_grid(self) -> G {
+        self.grid
     }
 
     /// Returns the number of open passages.
@@ -557,5 +566,12 @@ mod tests {
         assert_eq!(maze.open(id(0), id(2)), Err(MazeError::NotNeighbors));
         assert!(maze.is_perfect());
         assert_eq!(indexes(maze.walk(id(3))), [3, 2, 1, 0]);
+    }
+
+    #[test]
+    fn gives_back_the_grid_it_was_made_with() -> Result<(), crate::GridError> {
+        let grid = SquareGrid::new(3, 2)?;
+        assert_eq!(Maze::new(grid).into_grid(), grid);
+        Ok(())
     }
 }

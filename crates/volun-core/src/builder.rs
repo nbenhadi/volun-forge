@@ -1,6 +1,7 @@
-use crate::{CellId, Generator, Grid, Maze, MazeError, Percent, Seed};
+use crate::{CellId, Generator, Grid, Maze, MazeError, Percent, Rng, Seed, Target};
 
 const BRAID_SALT: u64 = 0x9e37_79b9_7f4a_7c15;
+const ATTEMPT_STEP: u64 = 0xbf58_476d_1ce4_e5b9;
 
 /// Stands for a choice that the builder has not received yet.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -44,6 +45,7 @@ pub struct MazeBuilder<G: Grid, A, S> {
     entry: Option<CellId>,
     exit: Option<CellId>,
     braid: Option<Percent>,
+    target: Target,
 }
 
 impl<G: Grid> Maze<G> {
@@ -57,6 +59,7 @@ impl<G: Grid> Maze<G> {
             entry: None,
             exit: None,
             braid: None,
+            target: Target::new(),
         }
     }
 }
@@ -72,6 +75,7 @@ impl<G: Grid, A, S> MazeBuilder<G, A, S> {
             entry: self.entry,
             exit: self.exit,
             braid: self.braid,
+            target: self.target,
         }
     }
 
@@ -85,6 +89,7 @@ impl<G: Grid, A, S> MazeBuilder<G, A, S> {
             entry: self.entry,
             exit: self.exit,
             braid: self.braid,
+            target: self.target,
         }
     }
 
@@ -112,25 +117,89 @@ impl<G: Grid, A, S> MazeBuilder<G, A, S> {
         self.braid = Some(percent);
         self
     }
+
+    /// Asks for a maze that meets the target.
+    ///
+    /// [`build`](MazeBuilder::build) makes mazes with other seeds until one
+    /// meets it. The target is checked on the maze at the end, with its braid,
+    /// entry and exit.
+    ///
+    /// ```
+    /// use volun_core::generators::DepthFirst;
+    /// use volun_core::{Maze, SquareGrid, Target};
+    ///
+    /// let maze = Maze::builder(SquareGrid::new(30, 30)?)
+    ///     .generator(DepthFirst)
+    ///     .seed(1)
+    ///     .target(Target::new().with_solution_length(200..=250))
+    ///     .build()?;
+    /// let steps = maze.metrics().solution_length().unwrap_or(0);
+    /// assert!((200..=250).contains(&steps));
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
+    #[must_use]
+    pub fn target(mut self, target: Target) -> Self {
+        self.target = target;
+        self
+    }
 }
 
 impl<G: Grid, A: Generator<G>> MazeBuilder<G, A, Seed> {
     /// Makes the maze.
     ///
+    /// With a [`Target`], it makes mazes with other seeds, one after the
+    /// other, and gives the first that meets it. The first maze is the one of
+    /// the seed, so a maze that meets the target at once is the same as
+    /// without it.
+    ///
     /// # Errors
     ///
     /// Returns [`MazeError::OutsideGrid`] when the entry or the exit is not in
-    /// the grid, and [`MazeError::NotNeighbors`] when the generator gives a
-    /// step between cells that do not touch.
+    /// the grid, [`MazeError::NotNeighbors`] when the generator gives a step
+    /// between cells that do not touch, and [`MazeError::TargetNotMet`] when
+    /// no maze meets the target in its attempts.
     pub fn build(self) -> Result<Maze<G>, MazeError> {
-        for cell in [self.entry, self.exit].into_iter().flatten() {
-            if !self.grid.contains(cell) {
-                return Err(MazeError::OutsideGrid);
+        self.check_cells()?;
+        let finish = Finish {
+            entry: self.entry,
+            exit: self.exit,
+            braid: self.braid,
+        };
+        let mut grid = self.grid;
+        for attempt in 0..self.target.attempts().max(1) {
+            let seed = attempt_seed(self.seed, attempt);
+            let maze = Maze::generate(grid, &self.generator, seed)?;
+            let maze = finish.apply(maze, seed)?;
+            if self.target.is_met_by(&maze) {
+                return Ok(maze);
             }
+            grid = maze.into_grid();
         }
-        let mut maze = Maze::generate(self.grid, &self.generator, self.seed)?;
+        Err(MazeError::TargetNotMet)
+    }
+
+    fn check_cells(&self) -> Result<(), MazeError> {
+        let outside = [self.entry, self.exit]
+            .into_iter()
+            .flatten()
+            .any(|cell| !self.grid.contains(cell));
+        if outside {
+            return Err(MazeError::OutsideGrid);
+        }
+        Ok(())
+    }
+}
+
+struct Finish {
+    entry: Option<CellId>,
+    exit: Option<CellId>,
+    braid: Option<Percent>,
+}
+
+impl Finish {
+    fn apply<G: Grid>(&self, mut maze: Maze<G>, seed: Seed) -> Result<Maze<G>, MazeError> {
         if let Some(percent) = self.braid {
-            maze.braid(percent, Seed::new(self.seed.value() ^ BRAID_SALT))?;
+            maze.braid(percent, Seed::new(seed.value() ^ BRAID_SALT))?;
         }
         if let Some(entry) = self.entry {
             maze.set_entry(entry)?;
@@ -142,10 +211,19 @@ impl<G: Grid, A: Generator<G>> MazeBuilder<G, A, Seed> {
     }
 }
 
+fn attempt_seed(seed: Seed, attempt: u32) -> Seed {
+    if attempt == 0 {
+        return seed;
+    }
+    let spread = ATTEMPT_STEP.wrapping_mul(u64::from(attempt));
+    let mut rng = Rng::new(Seed::new(seed.value().wrapping_add(spread)));
+    Seed::new(rng.next_u64())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::generators::Wilson;
+    use crate::generators::{DepthFirst, Wilson};
     use crate::testing::{Broken, Chain, Coin, DeadEnds, id};
     use crate::{GridError, SquareGrid};
 
@@ -273,6 +351,105 @@ mod tests {
     fn a_generator_that_breaks_the_rules_is_an_error() -> Result<(), GridError> {
         let maze = Maze::builder(grid()?).generator(Broken).seed(1).build();
         assert_eq!(maze, Err(MazeError::NotNeighbors));
+        Ok(())
+    }
+
+    fn not_met(result: Result<Maze<SquareGrid>, Box<dyn std::error::Error>>) -> bool {
+        result
+            .is_err_and(|error| error.downcast_ref::<MazeError>() == Some(&MazeError::TargetNotMet))
+    }
+
+    fn long_target() -> Target {
+        Target::new().with_solution_length(200..=250)
+    }
+
+    fn built(seed: u64, target: Target) -> Result<Maze<SquareGrid>, Box<dyn std::error::Error>> {
+        Ok(Maze::builder(SquareGrid::new(30, 30)?)
+            .generator(DepthFirst)
+            .seed(seed)
+            .target(target)
+            .build()?)
+    }
+
+    #[test]
+    fn a_target_with_no_range_changes_nothing() -> Result<(), Box<dyn std::error::Error>> {
+        let plain = Maze::builder(SquareGrid::new(30, 30)?)
+            .generator(DepthFirst)
+            .seed(3)
+            .build()?;
+        assert_eq!(built(3, Target::new())?, plain);
+        Ok(())
+    }
+
+    #[test]
+    fn makes_other_mazes_until_the_target_is_met() -> Result<(), Box<dyn std::error::Error>> {
+        for seed in 0..10 {
+            let steps = built(seed, long_target())?.metrics().solution_length();
+            assert!(
+                steps.is_some_and(|steps| (200..=250).contains(&steps)),
+                "seed {seed}: {steps:?}"
+            );
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn a_maze_that_meets_the_target_at_once_is_the_one_of_the_seed()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let plain = built(5, Target::new())?;
+        let length = plain.metrics().solution_length().unwrap_or(0);
+        let target = Target::new().with_solution_length(length..=length);
+        assert_eq!(built(5, target)?, plain);
+        Ok(())
+    }
+
+    #[test]
+    fn the_same_seed_and_target_give_the_same_maze() -> Result<(), Box<dyn std::error::Error>> {
+        assert_eq!(built(8, long_target())?, built(8, long_target())?);
+        assert_ne!(built(8, long_target())?, built(9, long_target())?);
+        Ok(())
+    }
+
+    #[test]
+    fn fails_when_the_target_cannot_be_met() {
+        let target = Target::new()
+            .with_solution_length(100_000..=200_000)
+            .with_attempts(20);
+        assert!(not_met(built(1, target)));
+    }
+
+    #[test]
+    fn the_attempts_are_the_most_mazes_that_it_makes() -> Result<(), Box<dyn std::error::Error>> {
+        let plain = built(1, Target::new())?;
+        let length = plain.metrics().solution_length().unwrap_or(0);
+        let apart = Target::new().with_solution_length(0..=length.saturating_sub(1));
+        assert!(not_met(built(1, apart.clone().with_attempts(1))));
+        assert!(built(1, apart.with_attempts(200)).is_ok());
+        Ok(())
+    }
+
+    #[test]
+    fn it_always_makes_one_maze_even_with_no_attempts() -> Result<(), Box<dyn std::error::Error>> {
+        let target = Target::new().with_attempts(0);
+        assert_eq!(built(2, target)?, built(2, Target::new())?);
+        Ok(())
+    }
+
+    #[test]
+    fn the_target_is_checked_on_the_maze_with_its_braid_and_exit()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let grid = SquareGrid::new(30, 30)?;
+        let exit = CellId::new(30 * 29);
+        let maze = Maze::builder(grid)
+            .generator(DepthFirst)
+            .seed(4)
+            .braid(Percent::new(30))
+            .exit(exit)
+            .target(Target::new().with_solution_length(40..=60))
+            .build()?;
+        assert_eq!(maze.exit(), exit);
+        let steps = maze.metrics().solution_length();
+        assert!(steps.is_some_and(|steps| (40..=60).contains(&steps)));
         Ok(())
     }
 }
