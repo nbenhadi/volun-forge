@@ -10,6 +10,7 @@ mod breadth_first;
 mod depth_first;
 mod flow_field;
 mod greedy_best_first;
+mod wall_follower;
 
 pub use a_star::{AStar, Heuristic, Manhattan, NoHeuristic};
 pub use bidirectional_breadth_first::BidirectionalBreadthFirst;
@@ -17,6 +18,7 @@ pub use breadth_first::BreadthFirst;
 pub use depth_first::DepthFirst;
 pub use flow_field::FlowField;
 pub use greedy_best_first::GreedyBestFirst;
+pub use wall_follower::{Hand, WallFollower};
 
 use crate::{CellId, Grid, Maze, Solution};
 

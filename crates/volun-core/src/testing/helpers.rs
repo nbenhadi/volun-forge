@@ -31,6 +31,19 @@ pub(crate) fn reference_maze() -> Result<Maze<SquareGrid>, Box<dyn std::error::E
     )?)
 }
 
+/// A maze with only the passages between those pairs of cells.
+pub(crate) fn open_maze(
+    width: u32,
+    height: u32,
+    passages: &[(u32, u32)],
+) -> Result<Maze<SquareGrid>, Box<dyn std::error::Error>> {
+    let mut maze = Maze::new(SquareGrid::new(width, height)?);
+    for &(a, b) in passages {
+        maze.open(id(a), id(b))?;
+    }
+    Ok(maze)
+}
+
 fn pairs<A: Generator<SquareGrid>>(
     generator: &A,
     width: u32,
