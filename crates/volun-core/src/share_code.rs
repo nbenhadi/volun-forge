@@ -2,7 +2,8 @@ use std::fmt;
 use std::str::FromStr;
 
 use crate::generators::{
-    AldousBroder, BinaryTree, DepthFirst, Kruskal, RecursiveDivision, Sidewinder, Wilson,
+    AldousBroder, BinaryTree, DepthFirst, HuntAndKill, Kruskal, RecursiveDivision, Sidewinder,
+    Wilson,
 };
 use crate::{GridError, Limits, Maze, MazeError, Percent, Seed, SquareGrid};
 
@@ -18,6 +19,8 @@ pub enum Algorithm {
     BinaryTree,
     /// [`DepthFirst`](crate::generators::DepthFirst).
     DepthFirst,
+    /// [`HuntAndKill`](crate::generators::HuntAndKill).
+    HuntAndKill,
     /// [`Kruskal`](crate::generators::Kruskal).
     Kruskal,
     /// [`RecursiveDivision`](crate::generators::RecursiveDivision).
@@ -34,6 +37,7 @@ impl Algorithm {
         Self::AldousBroder,
         Self::BinaryTree,
         Self::DepthFirst,
+        Self::HuntAndKill,
         Self::Kruskal,
         Self::RecursiveDivision,
         Self::Sidewinder,
@@ -47,6 +51,7 @@ impl Algorithm {
             Self::AldousBroder => "aldous-broder",
             Self::BinaryTree => "binary-tree",
             Self::DepthFirst => "depth-first",
+            Self::HuntAndKill => "hunt-and-kill",
             Self::Kruskal => "kruskal",
             Self::RecursiveDivision => "recursive-division",
             Self::Sidewinder => "sidewinder",
@@ -200,6 +205,7 @@ impl ShareCode {
             Algorithm::AldousBroder => builder.generator(AldousBroder).build()?,
             Algorithm::BinaryTree => builder.generator(BinaryTree).build()?,
             Algorithm::DepthFirst => builder.generator(DepthFirst).build()?,
+            Algorithm::HuntAndKill => builder.generator(HuntAndKill).build()?,
             Algorithm::Kruskal => builder.generator(Kruskal).build()?,
             Algorithm::RecursiveDivision => builder.generator(RecursiveDivision).build()?,
             Algorithm::Sidewinder => builder.generator(Sidewinder).build()?,
@@ -300,7 +306,7 @@ mod tests {
     #[test]
     fn the_list_of_algorithms_is_a_slice_that_can_grow() {
         let all: &[Algorithm] = Algorithm::ALL;
-        assert_eq!(all.len(), 7);
+        assert_eq!(all.len(), 8);
     }
 
     #[test]
@@ -315,6 +321,7 @@ mod tests {
                 "aldous-broder",
                 "binary-tree",
                 "depth-first",
+                "hunt-and-kill",
                 "kruskal",
                 "recursive-division",
                 "sidewinder",
