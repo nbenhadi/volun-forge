@@ -14,7 +14,6 @@
     "**/target/**": true
   },
   "search.exclude": {
-    "**/target": true,
-    "_old": true
+    "**/target": true
   }
 }

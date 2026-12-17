@@ -40,7 +40,7 @@ jobs:
           PULL_REQUEST: ${{ github.event.pull_request.number }}
         run: |
           CODE=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PULL_REQUEST/files" --paginate --jq '.[].filename' |
-            { grep -vE '\.md$|^docs/|^LICENSE-|^_old/' || true; } | wc -l)
+            { grep -vE '\.md$|^docs/|^LICENSE-' || true; } | wc -l)
           echo "code=$CODE" >> "$GITHUB_OUTPUT"
 
       - id: decide
