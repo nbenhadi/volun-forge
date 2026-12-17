@@ -30,6 +30,10 @@ svg = []
 criterion = "0.7.0"
 proptest = "1.11.0"
 
+[[example]]
+name = "draw"
+required-features = ["svg", "png"]
+
 [[bench]]
 name = "generators"
 harness = false
