@@ -95,3 +95,29 @@ fn the_fingerprint_changes_with_the_maze() -> Result<(), Box<dyn std::error::Err
     assert_ne!(fingerprint(&other.build()?), made(Algorithm::Wilson, 0)?);
     Ok(())
 }
+
+#[cfg(feature = "png")]
+#[test]
+fn the_pixels_of_a_png_are_the_same_on_every_platform() -> Result<(), Box<dyn std::error::Error>> {
+    use volun_core::solvers::BreadthFirst;
+
+    let code = ShareCode::new(
+        Algorithm::DepthFirst,
+        37,
+        23,
+        Seed::new(20_261_215),
+        Percent::NONE,
+    );
+    let maze = code.build()?;
+    let solution = maze.solve(&BreadthFirst, maze.entry(), maze.exit());
+    // The bytes of the file depend on the compressor, so the pixels are what is compared.
+    let mut reader =
+        png::Decoder::new(std::io::Cursor::new(maze.to_png_with(&solution, 7)?)).read_info()?;
+    let mut pixels = vec![0; reader.output_buffer_size().ok_or("the image is too big")?];
+    reader.next_frame(&mut pixels)?;
+    let hash = pixels.iter().fold(FNV_OFFSET, |hash, byte| {
+        (hash ^ u64::from(*byte)).wrapping_mul(FNV_PRIME)
+    });
+    assert_eq!(hash, 0x47a0_a9be_929d_fb1f);
+    Ok(())
+}
