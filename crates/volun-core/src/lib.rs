@@ -26,6 +26,7 @@
 //! # Features
 //!
 //! - `serde`: writes a maze as JSON and reads it back.
+//! - `svg`: draws a maze as SVG, on any grid that is a [`Shape`].
 
 mod ascii;
 mod braid;
@@ -49,6 +50,8 @@ mod share_code;
 mod solver;
 pub mod solvers;
 mod square_grid;
+#[cfg(feature = "svg")]
+mod svg;
 #[cfg(test)]
 mod testing;
 mod union_find;
