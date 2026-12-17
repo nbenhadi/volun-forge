@@ -10,6 +10,7 @@ use volun_core::generators::{
     AldousBroder, BinaryTree, DepthFirst, Eller, GrowingTree, HuntAndKill, Kruskal, Prim,
     RecursiveDivision, Sidewinder, Wilson,
 };
+use volun_core::solvers::DepthFirst as DepthFirstSolver;
 use volun_core::solvers::{AStar, BidirectionalBreadthFirst, BreadthFirst, FlowField, NoHeuristic};
 use volun_core::{
     Algorithm, CellId, Generator, Grid, Limits, Maze, MazeError, Percent, Rng, Seed, ShareCode,
@@ -189,6 +190,25 @@ proptest! {
             prop_assert_eq!(path.len(), first.len());
             prop_assert!(path.windows(2).all(|pair| maze.is_open(pair[0], pair[1])));
         }
+    }
+
+    #[test]
+    fn the_depth_first_search_finds_a_path_whenever_there_is_one(
+        width in 2u32..=20,
+        height in 2u32..=20,
+        seed in any::<u64>(),
+        from in any::<u32>(),
+        to in any::<u32>(),
+    ) {
+        let maze = loopy(width, height, seed)?;
+        let (from, to) = (cell(*maze.grid(), from), cell(*maze.grid(), to));
+        let shortest = BreadthFirst.solve(&maze, from, to);
+        let found = DepthFirstSolver.solve(&maze, from, to);
+        let path = found.path().ok_or_else(|| fail("a maze with loops is connected"))?;
+        prop_assert_eq!(path.first(), Some(&from));
+        prop_assert_eq!(path.last(), Some(&to));
+        prop_assert!(path.windows(2).all(|pair| maze.is_open(pair[0], pair[1])));
+        prop_assert!(path.len() >= shortest.path().map_or(0, <[CellId]>::len));
     }
 
     #[test]

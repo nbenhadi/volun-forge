@@ -132,8 +132,26 @@ pub(crate) fn loopy(
     Ok(maze)
 }
 
+pub(crate) enum Paths {
+    Shortest,
+    Any,
+}
+
 pub(crate) fn check_solver_contract<S: crate::Solver<crate::SquareGrid>>(
     solver: &S,
+) -> Result<(), Box<dyn std::error::Error>> {
+    check_paths(solver, &Paths::Shortest)
+}
+
+pub(crate) fn check_path_contract<S: crate::Solver<crate::SquareGrid>>(
+    solver: &S,
+) -> Result<(), Box<dyn std::error::Error>> {
+    check_paths(solver, &Paths::Any)
+}
+
+fn check_paths<S: crate::Solver<crate::SquareGrid>>(
+    solver: &S,
+    paths: &Paths,
 ) -> Result<(), Box<dyn std::error::Error>> {
     use crate::{Maze, SquareGrid};
 
@@ -151,11 +169,11 @@ pub(crate) fn check_solver_contract<S: crate::Solver<crate::SquareGrid>>(
                 path.windows(2).all(|pair| maze.is_open(pair[0], pair[1])),
                 "{what}"
             );
-            assert_eq!(
-                u32::try_from(path.len())?,
-                distance + 1,
-                "{what}: not the shortest"
-            );
+            let steps = u32::try_from(path.len())?;
+            match paths {
+                Paths::Shortest => assert_eq!(steps, distance + 1, "{what}: not the shortest"),
+                Paths::Any => assert!(steps > distance, "{what}: shorter than the shortest"),
+            }
             let visited = solution.visited();
             assert_eq!(visited.first(), Some(&from), "{what}");
             assert!(path.iter().all(|cell| visited.contains(cell)), "{what}");
