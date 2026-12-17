@@ -23,6 +23,41 @@ impl Grid for Ring {
     }
 }
 
+/// A square grid that counts how many times its cells are asked about.
+pub(crate) struct Counting {
+    grid: crate::SquareGrid,
+    asked: std::cell::Cell<u64>,
+}
+
+impl Counting {
+    pub(crate) fn new(width: u32, height: u32) -> Result<Self, crate::GridError> {
+        Ok(Self {
+            grid: crate::SquareGrid::new(width, height)?,
+            asked: std::cell::Cell::new(0),
+        })
+    }
+
+    pub(crate) fn asked(&self) -> u64 {
+        self.asked.get()
+    }
+}
+
+impl Grid for Counting {
+    fn cell_count(&self) -> usize {
+        self.grid.cell_count()
+    }
+
+    fn neighbors(&self, cell: CellId) -> impl Iterator<Item = CellId> {
+        self.asked.set(self.asked.get() + 1);
+        self.grid.neighbors(cell)
+    }
+
+    fn contains(&self, cell: CellId) -> bool {
+        self.asked.set(self.asked.get() + 1);
+        self.grid.contains(cell)
+    }
+}
+
 /// A grid of two separate pairs of cells: 0 with 1, and 2 with 3.
 pub(crate) struct Islands;
 
