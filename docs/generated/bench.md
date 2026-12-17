@@ -11,27 +11,34 @@
 
 | Generator | 100x100 | 1000x1000 |
 | --- | --- | --- |
-| `aldous-broder` | 11.360 | 1403.096 |
-| `binary-tree` | 0.163 | 17.206 |
-| `depth-first` | 0.543 | 55.584 |
-| `hunt-and-kill` | 0.468 | 456.396 |
-| `kruskal` | 0.642 | 81.572 |
-| `recursive-division` | 0.873 | 88.911 |
-| `sidewinder` | 0.181 | 20.997 |
-| `wilson` | 1.219 | 240.355 |
+| `aldous-broder` | 11.467 | 1407.187 |
+| `binary-tree` | 0.164 | 17.263 |
+| `depth-first` | 0.542 | 55.572 |
+| `eller` | 0.452 | 46.544 |
+| `growing-tree` | 0.901 | 613.858 |
+| `hunt-and-kill` | 0.784 | 87.948 |
+| `kruskal` | 0.638 | 86.945 |
+| `prim` | 0.646 | 68.717 |
+| `recursive-division` | 0.886 | 90.386 |
+| `sidewinder` | 0.183 | 20.960 |
+| `wilson` | 1.262 | 248.774 |
 
 ## Solvers
 
 | Solver | perfect-1000x1000 | with-loops-200x200 |
 | --- | --- | --- |
-| `a-star-manhattan` | 33.922 | 1.926 |
-| `a-star-without-heuristic` | 35.313 | 2.188 |
-| `bfs` | 20.229 | 1.139 |
-| `bidirectional-bfs` | 30.797 | 1.015 |
+| `a-star-manhattan` | 34.875 | 1.920 |
+| `a-star-without-heuristic` | 36.060 | 2.210 |
+| `bfs` | 20.647 | 1.146 |
+| `bidirectional-bfs` | 32.774 | 1.009 |
+| `dfs` | 18.000 | 0.270 |
+| `dijkstra` | 32.786 | 2.029 |
+| `greedy-manhattan` | 19.811 | 0.031 |
+| `wall-follower` | 37.818 | 0.042 |
 
 ## Flow field
 
 | Flow field | perfect-100x100 |
 | --- | --- |
-| `build` | 0.237 |
-| `rebuild` | 0.236 |
+| `build` | 0.219 |
+| `rebuild` | 0.221 |
