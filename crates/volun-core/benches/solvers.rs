@@ -7,7 +7,7 @@ use criterion::{
     BenchmarkGroup, Criterion, criterion_group, criterion_main, measurement::WallTime,
 };
 use volun_core::generators::{DepthFirst, Wilson};
-use volun_core::solvers::{AStar, BidirectionalBreadthFirst, BreadthFirst, NoHeuristic};
+use volun_core::solvers::{AStar, BidirectionalBreadthFirst, BreadthFirst, FlowField, NoHeuristic};
 use volun_core::{Maze, Percent, Solver, SquareGrid};
 
 fn measure<S: Solver<SquareGrid>>(
@@ -59,5 +59,21 @@ fn solvers(criterion: &mut Criterion) {
     }
 }
 
-criterion_group!(benches, solvers);
+fn flow_field(criterion: &mut Criterion) {
+    if let Ok(grid) = SquareGrid::new(100, 100)
+        && let Ok(maze) = Maze::builder(grid).generator(DepthFirst).seed(1).build()
+    {
+        let mut group = criterion.benchmark_group("flow-field/perfect-100x100");
+        group.bench_function("build", |bencher| {
+            bencher.iter(|| FlowField::new(&maze, maze.exit()));
+        });
+        let mut field = FlowField::new(&maze, maze.exit());
+        group.bench_function("rebuild", |bencher| {
+            bencher.iter(|| field.rebuild(&maze));
+        });
+        group.finish();
+    }
+}
+
+criterion_group!(benches, solvers, flow_field);
 criterion_main!(benches);
