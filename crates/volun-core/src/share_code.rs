@@ -2,8 +2,8 @@ use std::fmt;
 use std::str::FromStr;
 
 use crate::generators::{
-    AldousBroder, BinaryTree, DepthFirst, Eller, HuntAndKill, Kruskal, Prim, RecursiveDivision,
-    Sidewinder, Wilson,
+    AldousBroder, BinaryTree, DepthFirst, Eller, GrowingTree, HuntAndKill, Kruskal, Prim,
+    RecursiveDivision, Sidewinder, Wilson,
 };
 use crate::{GridError, Limits, Maze, MazeError, Percent, Seed, SquareGrid};
 
@@ -28,6 +28,8 @@ pub enum Algorithm {
     DepthFirst,
     /// [`Eller`](crate::generators::Eller).
     Eller,
+    /// [`GrowingTree`](crate::generators::GrowingTree), with its default selection.
+    GrowingTree,
     /// [`HuntAndKill`](crate::generators::HuntAndKill).
     HuntAndKill,
     /// [`Kruskal`](crate::generators::Kruskal).
@@ -49,6 +51,7 @@ impl Algorithm {
         Self::BinaryTree,
         Self::DepthFirst,
         Self::Eller,
+        Self::GrowingTree,
         Self::HuntAndKill,
         Self::Kruskal,
         Self::Prim,
@@ -65,6 +68,7 @@ impl Algorithm {
             Self::BinaryTree => "binary-tree",
             Self::DepthFirst => "depth-first",
             Self::Eller => "eller",
+            Self::GrowingTree => "growing-tree",
             Self::HuntAndKill => "hunt-and-kill",
             Self::Kruskal => "kruskal",
             Self::Prim => "prim",
@@ -235,6 +239,7 @@ impl ShareCode {
             Algorithm::BinaryTree => builder.generator(BinaryTree).build()?,
             Algorithm::DepthFirst => builder.generator(DepthFirst).build()?,
             Algorithm::Eller => builder.generator(Eller).build()?,
+            Algorithm::GrowingTree => builder.generator(GrowingTree::default()).build()?,
             Algorithm::HuntAndKill => builder.generator(HuntAndKill).build()?,
             Algorithm::Kruskal => builder.generator(Kruskal).build()?,
             Algorithm::Prim => builder.generator(Prim).build()?,
@@ -337,7 +342,7 @@ mod tests {
     #[test]
     fn the_list_of_algorithms_is_a_slice_that_can_grow() {
         let all: &[Algorithm] = Algorithm::ALL;
-        assert_eq!(all.len(), 10);
+        assert_eq!(all.len(), 11);
     }
 
     #[test]
@@ -353,6 +358,7 @@ mod tests {
                 "binary-tree",
                 "depth-first",
                 "eller",
+                "growing-tree",
                 "hunt-and-kill",
                 "kruskal",
                 "prim",

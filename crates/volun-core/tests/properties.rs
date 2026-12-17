@@ -6,8 +6,8 @@ use proptest::prelude::*;
 use proptest::sample::select;
 use proptest::test_runner::TestCaseError;
 use volun_core::generators::{
-    AldousBroder, BinaryTree, DepthFirst, Eller, HuntAndKill, Kruskal, Prim, RecursiveDivision,
-    Sidewinder, Wilson,
+    AldousBroder, BinaryTree, DepthFirst, Eller, GrowingTree, HuntAndKill, Kruskal, Prim,
+    RecursiveDivision, Sidewinder, Wilson,
 };
 use volun_core::solvers::{AStar, BidirectionalBreadthFirst, BreadthFirst, FlowField, NoHeuristic};
 use volun_core::{
@@ -137,6 +137,7 @@ proptest! {
         same_steps_by_steps_and_at_once(&Sidewinder, width, height, seed)?;
         same_steps_by_steps_and_at_once(&DepthFirst, width, height, seed)?;
         same_steps_by_steps_and_at_once(&Eller, width, height, seed)?;
+        same_steps_by_steps_and_at_once(&GrowingTree::default(), width, height, seed)?;
         same_steps_by_steps_and_at_once(&HuntAndKill, width, height, seed)?;
         same_steps_by_steps_and_at_once(&Wilson, width, height, seed)?;
         same_steps_by_steps_and_at_once(&Kruskal, width, height, seed)?;
