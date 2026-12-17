@@ -2,7 +2,7 @@
 
 # Benchmark results
 
-- Date: 2026-12-16
+- Date: 2026-12-17
 - Machine: AMD Ryzen 5 7600X 6-Core Processor
 - Compiler: rustc 1.100.1 (20ddd0171 2026-11-25) (Arch Linux rust 1:1.100.1-1)
 - Each figure is the median estimate of criterion, in milliseconds
@@ -11,18 +11,27 @@
 
 | Generator | 100x100 | 1000x1000 |
 | --- | --- | --- |
-| `binary-tree` | 0.165 | 17.406 |
-| `depth-first` | 0.538 | 55.213 |
-| `kruskal` | 0.642 | 83.216 |
-| `recursive-division` | 0.878 | 89.126 |
-| `sidewinder` | 0.184 | 21.070 |
-| `wilson` | 1.232 | 242.332 |
+| `aldous-broder` | 11.360 | 1403.096 |
+| `binary-tree` | 0.163 | 17.206 |
+| `depth-first` | 0.543 | 55.584 |
+| `hunt-and-kill` | 0.468 | 456.396 |
+| `kruskal` | 0.642 | 81.572 |
+| `recursive-division` | 0.873 | 88.911 |
+| `sidewinder` | 0.181 | 20.997 |
+| `wilson` | 1.219 | 240.355 |
 
 ## Solvers
 
 | Solver | perfect-1000x1000 | with-loops-200x200 |
 | --- | --- | --- |
-| `a-star-manhattan` | 34.189 | 1.928 |
-| `a-star-without-heuristic` | 35.550 | 2.169 |
-| `bfs` | 20.339 | 1.124 |
-| `bidirectional-bfs` | 31.397 | 1.011 |
+| `a-star-manhattan` | 33.922 | 1.926 |
+| `a-star-without-heuristic` | 35.313 | 2.188 |
+| `bfs` | 20.229 | 1.139 |
+| `bidirectional-bfs` | 30.797 | 1.015 |
+
+## Flow field
+
+| Flow field | perfect-100x100 |
+| --- | --- |
+| `build` | 0.237 |
+| `rebuild` | 0.236 |
