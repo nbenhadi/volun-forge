@@ -5,6 +5,7 @@
 //! describes. Run one with [`Maze::builder`](crate::Maze::builder) or
 //! [`Maze::generate`](crate::Maze::generate).
 
+mod aldous_broder;
 mod binary_tree;
 mod depth_first;
 mod kruskal;
@@ -12,6 +13,7 @@ mod recursive_division;
 mod sidewinder;
 mod wilson;
 
+pub use aldous_broder::AldousBroder;
 pub use binary_tree::BinaryTree;
 pub use depth_first::DepthFirst;
 pub use kruskal::Kruskal;

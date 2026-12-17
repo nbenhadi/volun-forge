@@ -1,7 +1,9 @@
 use std::fmt;
 use std::str::FromStr;
 
-use crate::generators::{BinaryTree, DepthFirst, Kruskal, RecursiveDivision, Sidewinder, Wilson};
+use crate::generators::{
+    AldousBroder, BinaryTree, DepthFirst, Kruskal, RecursiveDivision, Sidewinder, Wilson,
+};
 use crate::{GridError, Limits, Maze, MazeError, Percent, Seed, SquareGrid};
 
 const GENERATION: u32 = 1;
@@ -10,6 +12,8 @@ const GENERATION: u32 = 1;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[non_exhaustive]
 pub enum Algorithm {
+    /// [`AldousBroder`](crate::generators::AldousBroder).
+    AldousBroder,
     /// [`BinaryTree`](crate::generators::BinaryTree).
     BinaryTree,
     /// [`DepthFirst`](crate::generators::DepthFirst).
@@ -27,6 +31,7 @@ pub enum Algorithm {
 impl Algorithm {
     /// Every algorithm a share code can name.
     pub const ALL: &[Self] = &[
+        Self::AldousBroder,
         Self::BinaryTree,
         Self::DepthFirst,
         Self::Kruskal,
@@ -39,6 +44,7 @@ impl Algorithm {
     #[must_use]
     pub const fn name(self) -> &'static str {
         match self {
+            Self::AldousBroder => "aldous-broder",
             Self::BinaryTree => "binary-tree",
             Self::DepthFirst => "depth-first",
             Self::Kruskal => "kruskal",
@@ -191,6 +197,7 @@ impl ShareCode {
             .seed(self.seed)
             .braid(self.braid);
         Ok(match self.algorithm {
+            Algorithm::AldousBroder => builder.generator(AldousBroder).build()?,
             Algorithm::BinaryTree => builder.generator(BinaryTree).build()?,
             Algorithm::DepthFirst => builder.generator(DepthFirst).build()?,
             Algorithm::Kruskal => builder.generator(Kruskal).build()?,
@@ -293,7 +300,7 @@ mod tests {
     #[test]
     fn the_list_of_algorithms_is_a_slice_that_can_grow() {
         let all: &[Algorithm] = Algorithm::ALL;
-        assert_eq!(all.len(), 6);
+        assert_eq!(all.len(), 7);
     }
 
     #[test]
@@ -305,6 +312,7 @@ mod tests {
         assert_eq!(
             names,
             [
+                "aldous-broder",
                 "binary-tree",
                 "depth-first",
                 "kruskal",
