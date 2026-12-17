@@ -27,7 +27,7 @@ png = ["dep:png"]
 svg = []
 
 [target.'cfg(not(target_family = "wasm"))'.dev-dependencies]
-criterion = "0.7.0"
+criterion = "0.8.2"
 proptest = "1.11.0"
 
 [[example]]
