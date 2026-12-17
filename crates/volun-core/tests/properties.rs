@@ -9,7 +9,7 @@ use volun_core::generators::{
     AldousBroder, BinaryTree, DepthFirst, HuntAndKill, Kruskal, RecursiveDivision, Sidewinder,
     Wilson,
 };
-use volun_core::solvers::{AStar, BidirectionalBreadthFirst, BreadthFirst, NoHeuristic};
+use volun_core::solvers::{AStar, BidirectionalBreadthFirst, BreadthFirst, FlowField, NoHeuristic};
 use volun_core::{
     Algorithm, CellId, Generator, Grid, Limits, Maze, Percent, Rng, Seed, ShareCode, Solver,
     SquareGrid,
@@ -167,6 +167,26 @@ proptest! {
             let path = path.ok_or_else(|| fail("a maze with loops is connected"))?;
             prop_assert_eq!(path.len(), first.len());
             prop_assert!(path.windows(2).all(|pair| maze.is_open(pair[0], pair[1])));
+        }
+    }
+
+    #[test]
+    fn the_flow_field_agrees_with_the_search_in_a_maze_with_loops(
+        width in 2u32..=20,
+        height in 2u32..=20,
+        seed in any::<u64>(),
+        from in any::<u32>(),
+        target in any::<u32>(),
+    ) {
+        let maze = loopy(width, height, seed)?;
+        let (from, target) = (cell(*maze.grid(), from), cell(*maze.grid(), target));
+        let field = FlowField::new(&maze, target);
+        let path = BreadthFirst.solve(&maze, from, target);
+        let steps = path.path().map(|cells| cells.len() - 1);
+        prop_assert_eq!(field.distance(from).map(|steps| steps as usize), steps);
+        if let Some(next) = field.direction(from) {
+            prop_assert!(maze.is_open(from, next));
+            prop_assert_eq!(field.distance(next), field.distance(from).map(|steps| steps - 1));
         }
     }
 

@@ -65,3 +65,9 @@ printf '\n## Solvers\n\n'
 mazes=$(list "$dir"/solve_*/ | sed 's/^solve_//')
 solvers=$(list "$dir"/solve_*/*/)
 table Solver "$solvers" "$mazes" 'solve_COLUMN/ROW'
+
+printf '\n## Flow field\n\n'
+
+mazes=$(list "$dir"/flow-field_*/ | sed 's/^flow-field_//')
+operations=$(list "$dir"/flow-field_*/*/)
+table "Flow field" "$operations" "$mazes" 'flow-field_COLUMN/ROW'
