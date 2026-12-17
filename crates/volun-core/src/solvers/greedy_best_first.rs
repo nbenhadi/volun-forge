@@ -106,26 +106,10 @@ impl Search {
 mod tests {
     use super::*;
     use crate::solvers::{BreadthFirst, NoHeuristic};
-    use crate::testing::{OpenAll, Ring, cells, check_path_contract, id, reference_maze};
+    use crate::testing::{
+        OpenAll, Ring, cells, check_path_contract, id, open_maze, reference_maze,
+    };
     use crate::{GridError, SquareGrid};
-
-    fn loops() -> Result<Maze<SquareGrid>, Box<dyn std::error::Error>> {
-        let mut maze = Maze::new(SquareGrid::new(3, 3)?);
-        let edges = [
-            (0, 1),
-            (0, 3),
-            (1, 2),
-            (2, 5),
-            (3, 4),
-            (4, 5),
-            (4, 7),
-            (7, 8),
-        ];
-        for (a, b) in edges {
-            maze.open(id(a), id(b))?;
-        }
-        Ok(maze)
-    }
 
     #[test]
     fn follows_the_contract_of_a_solver() -> Result<(), Box<dyn std::error::Error>> {
@@ -151,7 +135,17 @@ mod tests {
 
     #[test]
     fn does_not_look_for_the_shortest_path() -> Result<(), Box<dyn std::error::Error>> {
-        let maze = loops()?;
+        let edges = [
+            (0, 1),
+            (0, 3),
+            (1, 2),
+            (2, 5),
+            (3, 4),
+            (4, 5),
+            (4, 7),
+            (7, 8),
+        ];
+        let maze = open_maze(3, 3, &edges)?;
         let solution = GreedyBestFirst::manhattan().solve(&maze, id(0), id(8));
         assert_eq!(solution.visited(), cells(&[0, 1, 3, 2, 5, 4, 7, 8]));
         assert_eq!(
