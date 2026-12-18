@@ -1,4 +1,4 @@
-use volun_core::CellId;
+use volun_core::{CellId, Step};
 
 /// A change that happened in a dynamic maze.
 ///
@@ -10,4 +10,14 @@ pub enum Event {
     WallOpened(CellId, CellId),
     /// The wall between the two cells closed, so there is no passage.
     WallClosed(CellId, CellId),
+}
+
+impl Event {
+    pub(crate) const fn from_step(step: Step) -> Option<Self> {
+        match step {
+            Step::Open(a, b) => Some(Self::WallOpened(a, b)),
+            Step::Close(a, b) => Some(Self::WallClosed(a, b)),
+            _ => None,
+        }
+    }
 }
