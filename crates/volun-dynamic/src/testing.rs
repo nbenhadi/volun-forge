@@ -52,3 +52,31 @@ impl Mutation<SquareGrid> for Failing {
         Err(MazeError::NotNeighbors)
     }
 }
+
+pub(crate) fn open_maze(width: u32, height: u32, open: &[(u32, u32)]) -> Maze<SquareGrid> {
+    let grid = SquareGrid::new(width, height).expect("the grid is inside the limits");
+    let mut maze = Maze::new(grid);
+    for &(a, b) in open {
+        maze.open(id(a), id(b))
+            .expect("the cells of the test touch");
+    }
+    maze
+}
+
+pub(crate) fn passages(maze: &Maze<SquareGrid>) -> Vec<(u32, u32)> {
+    maze.grid()
+        .edges()
+        .filter(|&(a, b)| maze.is_open(a, b))
+        .map(|(a, b)| (a.value().min(b.value()), a.value().max(b.value())))
+        .collect()
+}
+
+pub(crate) fn replay(maze: &mut Maze<SquareGrid>, events: &[Event]) -> Result<(), MazeError> {
+    for event in events {
+        match *event {
+            Event::WallOpened(a, b) => maze.open(a, b)?,
+            Event::WallClosed(a, b) => maze.close(a, b)?,
+        }
+    }
+    Ok(())
+}
