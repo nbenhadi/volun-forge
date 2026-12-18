@@ -103,8 +103,6 @@ fn after(value: u32, length: u32) -> u32 {
 
 #[cfg(test)]
 mod tests {
-    use proptest::prelude::*;
-
     use super::*;
     use crate::testing::{check_every_generic_generator, check_grid_contract, id, indexes};
 
@@ -195,16 +193,24 @@ mod tests {
     #[test]
     fn every_generator_and_solver_works_on_it() -> Result<(), Box<dyn std::error::Error>> {
         for (width, height) in [(1, 1), (1, 6), (6, 1), (2, 2), (2, 7), (3, 3), (8, 5)] {
+            check_grid_contract(&grid(width, height)?);
             check_every_generic_generator(grid(width, height)?)?;
         }
         Ok(())
     }
 
-    proptest! {
-        #[test]
-        fn keeps_the_contract_of_a_grid(width in 1_u32..=12, height in 1_u32..=12) {
-            let torus = grid(width, height)?;
-            check_grid_contract(&torus);
+    #[cfg(not(target_family = "wasm"))]
+    mod properties {
+        use proptest::prelude::*;
+
+        use super::*;
+
+        proptest! {
+            #[test]
+            fn keeps_the_contract_of_a_grid(width in 1_u32..=12, height in 1_u32..=12) {
+                let torus = grid(width, height)?;
+                check_grid_contract(&torus);
+            }
         }
     }
 }
