@@ -67,6 +67,6 @@ pub use maze::{Maze, MazeError, Walk};
 pub use metrics::Metrics;
 pub use percent::Percent;
 pub use rng::{Rng, Seed};
-pub use share_code::{Algorithm, ShareCode, ShareCodeError};
+pub use share_code::{Algorithm, CodeGrid, GridSize, ShareCode, ShareCodeError};
 pub use solver::{Solution, Solver};
 pub use target::Target;
