@@ -24,6 +24,9 @@ mod dynamic_maze;
 mod event;
 mod every;
 mod mutation;
+mod permutation;
+mod rotation;
+mod shift;
 mod ticks;
 
 #[cfg(test)]
@@ -33,4 +36,6 @@ pub use dynamic_maze::DynamicMaze;
 pub use event::Event;
 pub use every::Every;
 pub use mutation::Mutation;
+pub use rotation::{Rotation, Turn};
+pub use shift::{Line, Shift, Way};
 pub use ticks::Ticks;
