@@ -2,8 +2,9 @@ use crate::generators::pick;
 use crate::{CellId, Grid, Maze, MazeError, Percent, Rng, Seed, Step};
 
 impl<G: Grid> Maze<G> {
-    /// Turns a share of the dead ends into loops, by opening one more passage
-    /// from each of them, and gives the passages it opened.
+    /// Turns a share of the dead ends into loops and returns the passages it opened.
+    ///
+    /// It opens one more passage from each dead end it picks.
     ///
     /// A dead end prefers to join another dead end, so a single passage can
     /// fix two of them. A share of none changes nothing.

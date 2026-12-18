@@ -5,8 +5,10 @@ use crate::{Generator, Rng, SquareGrid, Step};
 
 use super::at;
 
-/// Recursive division: it starts with no walls and divides the maze in two
-/// with a wall that has a single gap, then does the same with each half.
+/// Recursive division: it divides the maze with walls that have a single gap.
+///
+/// It starts with no walls and divides the maze in two, then does the same with
+/// each half.
 ///
 /// It puts walls up and does not take them down, so it starts with every
 /// passage open. Each wall goes across the longest side of its chamber, and a

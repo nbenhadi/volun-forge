@@ -124,8 +124,7 @@ impl<G: Grid> DynamicMaze<G> {
 }
 
 impl<G: Grid + Clone> DynamicMaze<G> {
-    /// Tells what will change in the next `ticks` ticks, without changing the
-    /// maze.
+    /// Tells what will change in the next `ticks` ticks, without changing the maze.
     ///
     /// The changes are made on a copy of the maze, of the rules and of the
     /// random numbers, so the announced changes are the ones that happen when

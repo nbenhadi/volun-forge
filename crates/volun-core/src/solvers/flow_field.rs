@@ -6,12 +6,12 @@ const UNREACHED: u32 = u32::MAX;
 
 /// A map that tells, from every cell, which way to go to reach a target.
 ///
-/// One search from the target gives the answer for every cell, so many walkers can go to the same
-/// place for the price of one search. It gives the next cell and the number of steps, and it
-/// works with any grid.
+/// One search from the target gives the answer for every cell, so many walkers
+/// can go to the same place for the price of one search. It gives the next cell
+/// and the number of steps, and it works with any grid.
 ///
-/// A field is a picture of the maze when it was built. After a passage is opened or closed, call
-/// [`rebuild`](Self::rebuild).
+/// A field is a picture of the maze when it was built. After a passage is
+/// opened or closed, call [`rebuild`](Self::rebuild).
 ///
 /// ```
 /// use volun_core::{Maze, SquareGrid};
@@ -77,14 +77,16 @@ impl FlowField {
         self.target
     }
 
-    /// Returns the next cell on the way to the target, or `None` at the target, outside of the
-    /// grid, and from a cell that has no way to the target.
+    /// Returns the next cell on the way to the target.
+    ///
+    /// It is `None` at the target, outside of the grid, and from a cell that
+    /// has no way to the target.
     #[must_use]
     pub fn direction(&self, cell: CellId) -> Option<CellId> {
         self.directions.get(cell.index()).copied().flatten()
     }
 
-    /// Returns the number of steps from `cell` to the target, or `None` if it has no way there.
+    /// Returns the steps from `cell` to the target, or `None` if it has no way.
     #[must_use]
     pub fn distance(&self, cell: CellId) -> Option<u32> {
         self.distances

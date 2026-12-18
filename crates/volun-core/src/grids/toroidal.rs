@@ -1,7 +1,8 @@
 use crate::{CellId, Grid, GridError, Limits, SquareGrid};
 
-/// A rectangular grid where the last column touches the first and the last
-/// row touches the first.
+/// A rectangular grid whose edges touch the opposite edges.
+///
+/// The last column touches the first, and the last row touches the first.
 ///
 /// Every cell has four neighbors, also those on the edges. A side of one or
 /// two cells has no cell that wraps to a different neighbor, so it gives
@@ -32,8 +33,7 @@ impl ToroidalGrid {
         Self::with_limits(width, height, Limits::new())
     }
 
-    /// Creates a grid of `width` by `height` cells, with the limits that are
-    /// given.
+    /// Creates a grid of `width` by `height` cells, with the limits that are given.
     ///
     /// # Errors
     ///

@@ -2,7 +2,9 @@ use std::ops::RangeInclusive;
 
 use crate::{Grid, Maze, Metrics};
 
-/// The goal that [`MazeBuilder::target`](crate::MazeBuilder::target) asks a maze to meet.
+/// The goal that [`MazeBuilder::target`](crate::MazeBuilder::target) sets.
+///
+/// The builder asks the maze to meet it.
 ///
 /// A target can ask for a range of steps in the shortest path and a range of
 /// difficulty. A maze meets the target when it is inside every range that is

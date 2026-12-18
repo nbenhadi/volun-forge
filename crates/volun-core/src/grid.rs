@@ -55,8 +55,9 @@ pub trait Grid {
         cell.index() < self.cell_count()
     }
 
-    /// Returns whether every cell can be reached from every other cell by
-    /// going from neighbor to neighbor.
+    /// Returns whether every cell can be reached from every other cell.
+    ///
+    /// The cells are reached by going from neighbor to neighbor.
     ///
     /// A grid with no cells is connected.
     fn is_connected(&self) -> bool {
@@ -81,8 +82,7 @@ pub trait Grid {
         reached == count
     }
 
-    /// Returns every pair of cells that touch, once, with the smaller cell
-    /// first.
+    /// Returns every pair of cells that touch, once, with the smaller cell first.
     ///
     /// The pairs go by the first cell and then by the order of its neighbors.
     fn edges(&self) -> impl Iterator<Item = (CellId, CellId)> {

@@ -3,8 +3,9 @@ use crate::{CellId, Grid, Maze, Solution, Solver};
 
 use super::trivial;
 
-/// Depth first search: it goes on along a passage until it is stuck, and then
-/// goes back to the last cell that had another way.
+/// Depth first search: it goes on along a passage until it is stuck.
+///
+/// Then it goes back to the last cell that had another way.
 ///
 /// It finds a path, but not always the one with the fewest steps. It takes the
 /// passages in the order the grid lists them. The visited cells are the ones it

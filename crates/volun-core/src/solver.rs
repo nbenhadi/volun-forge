@@ -1,7 +1,6 @@
 use crate::{CellId, Grid, Maze};
 
-/// What a solver found: the cells it visited, in order, and the path if there
-/// is one.
+/// What a solver found: the cells it visited, in order, and the path if there is one.
 ///
 /// ```
 /// use volun_core::generators::DepthFirst;
@@ -34,8 +33,9 @@ impl Solution {
         &self.visited
     }
 
-    /// Returns the path from the start to the end, both included, or `None`
-    /// when there is no path.
+    /// Returns the path from the start to the end, both included.
+    ///
+    /// It is `None` when there is no path.
     #[must_use]
     pub fn path(&self) -> Option<&[CellId]> {
         self.path.as_deref()

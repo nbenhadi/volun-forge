@@ -37,21 +37,18 @@ pub(crate) fn at(grid: SquareGrid, x: u32, y: u32) -> CellId {
     CellId::new(y * grid.width() + x)
 }
 
-/// Picks one item of a list that is made again each time it is needed. It
-/// takes one number of the generator, whatever the length is.
+// It takes one number of the generator, whatever the length is.
 pub(crate) fn pick<I: Iterator>(make: impl Fn() -> I, rng: &mut Rng) -> Option<I::Item> {
     let index = rng.index(make().count())?;
     make().nth(index)
 }
 
-/// Gives the neighbors of a cell that are in the grid, and leaves out any other
-/// that a grid that breaks its contract could give.
+// A grid that breaks its contract could give a neighbor that is not in the grid.
 pub(crate) fn neighbors_inside<G: Grid>(grid: &G, cell: CellId) -> impl Iterator<Item = CellId> {
     grid.neighbors(cell)
         .filter(move |other| grid.contains(*other))
 }
 
-/// Picks a cell of a grid of `count` cells, with one number of the generator.
 fn random_cell(count: usize, rng: &mut Rng) -> Option<CellId> {
     u32::try_from(rng.index(count)?).ok().map(CellId::new)
 }

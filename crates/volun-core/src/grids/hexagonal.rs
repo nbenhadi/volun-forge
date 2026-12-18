@@ -7,7 +7,7 @@ const HALF_CELL: f64 = 0.5;
 
 const HALF_RADIUS: f64 = 0.288_675_134_594_812_9;
 
-// Each row of steps goes NE, E, SE, SW, W, NW. The first is for even rows.
+// Odd rows are shifted half a cell, so even and odd rows have their own steps.
 const STEPS: [[(i32, i32); SIDES]; 2] = [
     [(0, -1), (1, 0), (0, 1), (-1, 1), (-1, 0), (-1, -1)],
     [(1, -1), (1, 0), (1, 1), (0, 1), (-1, 0), (0, -1)],
@@ -54,8 +54,7 @@ impl HexagonalGrid {
         Self::with_limits(width, height, Limits::new())
     }
 
-    /// Creates a grid of `width` by `height` cells, with the limits that are
-    /// given.
+    /// Creates a grid of `width` by `height` cells, with the limits that are given.
     ///
     /// # Errors
     ///

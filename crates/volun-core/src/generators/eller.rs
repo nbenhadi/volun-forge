@@ -3,8 +3,7 @@ use crate::{CellId, Generator, Rng, SquareGrid, Step};
 
 use super::at;
 
-/// Eller's algorithm: it makes the maze one row at a time, and keeps only
-/// that row.
+/// Eller's algorithm: it makes the maze one row at a time, and keeps only that row.
 ///
 /// Each cell of a row is in a set of cells that are joined. It joins two
 /// neighbors of different sets, each time with the same chance. Then every

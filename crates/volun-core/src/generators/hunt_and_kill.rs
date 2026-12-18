@@ -6,8 +6,7 @@ use crate::{CellId, Generator, Grid, Rng, Step};
 
 use super::{neighbors_inside, pick, random_cell};
 
-/// The hunt and kill algorithm: a walk that, when it is stuck, hunts for a
-/// new place to start.
+/// The hunt and kill algorithm: a walk that hunts for a new start when stuck.
 ///
 /// It starts at a random cell and goes to a random neighbor it has not seen,
 /// until it has none. Then it hunts: it looks through the grid, from the

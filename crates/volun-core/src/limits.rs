@@ -22,12 +22,10 @@ pub struct Limits {
 }
 
 impl Limits {
-    /// The most cells that a grid may have by default: 2 to the power of 24,
-    /// which is a grid of 4096 by 4096.
+    /// The most cells that a grid may have by default, a grid of 4096 by 4096.
     pub const DEFAULT_MAX_CELLS: u32 = 1 << 24;
 
-    /// The most pixels that an image may have by default: 2 to the power of 26,
-    /// which is an image of 8192 by 8192.
+    /// The most pixels that an image may have by default, 8192 by 8192.
     pub const DEFAULT_MAX_PIXELS: u32 = 1 << 26;
 
     /// Creates the default limits.
@@ -39,8 +37,10 @@ impl Limits {
         }
     }
 
-    /// Changes the most cells that a grid may have. A `CellId` cannot hold more
-    /// than `u32::MAX` cells, so a bigger limit makes no difference.
+    /// Changes the most cells that a grid may have.
+    ///
+    /// A `CellId` cannot hold more than `u32::MAX` cells, so a bigger limit
+    /// makes no difference.
     #[must_use]
     pub const fn with_max_cells(self, max_cells: u32) -> Self {
         Self { max_cells, ..self }

@@ -53,8 +53,7 @@ pub struct Rotation {
 }
 
 impl Rotation {
-    /// Creates a turn of the sector of `size` by `size` cells whose top left
-    /// cell is at `x`, `y`.
+    /// Creates a turn of the `size` by `size` sector with its top left cell at `x`, `y`.
     #[must_use]
     pub const fn new(x: u32, y: u32, size: u32, turn: Turn) -> Self {
         Self { x, y, size, turn }

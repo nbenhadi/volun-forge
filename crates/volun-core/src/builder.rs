@@ -107,8 +107,9 @@ impl<G: Grid, A, S> MazeBuilder<G, A, S> {
         self
     }
 
-    /// Turns a share of the dead ends into loops once the maze is made. See
-    /// [`Maze::braid`](crate::Maze::braid).
+    /// Turns a share of the dead ends into loops once the maze is made.
+    ///
+    /// See [`Maze::braid`](crate::Maze::braid).
     ///
     /// It has its own generator, made from the seed, so it does not change the
     /// maze that the generator makes.

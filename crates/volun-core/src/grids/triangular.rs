@@ -49,8 +49,7 @@ impl TriangularGrid {
         Self::with_limits(width, height, Limits::new())
     }
 
-    /// Creates a grid of `width` by `height` cells, with the limits that are
-    /// given.
+    /// Creates a grid of `width` by `height` cells, with the limits that are given.
     ///
     /// # Errors
     ///

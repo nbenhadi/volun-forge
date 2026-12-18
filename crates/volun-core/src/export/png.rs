@@ -26,10 +26,10 @@ pub enum PngError {
 }
 
 impl<G: Shape> Maze<G> {
-    /// Draws the maze as a PNG image, and gives the bytes of the file.
+    /// Draws the maze as a PNG image and gives the bytes of the file.
     ///
-    /// Each cell is `pixels_per_cell` pixels wide. A wall is a tenth of that, and at least one
-    /// pixel. The same maze gives the same pixels on every platform.
+    /// Each cell is `pixels_per_cell` pixels wide. A wall is a tenth of that, and
+    /// at least one pixel. The same maze gives the same pixels on every platform.
     ///
     /// ```
     /// use volun_core::generators::DepthFirst;
@@ -46,13 +46,16 @@ impl<G: Shape> Maze<G> {
     /// # Errors
     ///
     /// Returns [`PngError::Empty`] when `pixels_per_cell` is zero, and
-    /// [`PngError::TooLarge`] when the image has more pixels than the default [`Limits`] allow.
+    /// [`PngError::TooLarge`] when the image has more pixels than the default
+    /// [`Limits`] allow.
     pub fn to_png(&self, pixels_per_cell: u32) -> Result<Vec<u8>, PngError> {
         self.to_png_with_limits(None, pixels_per_cell, Limits::new())
     }
 
-    /// Draws the maze as a PNG image, with the entry in green, the exit in red and the path of the
-    /// solution as a line.
+    /// Draws the maze as a PNG image, with the entry, the exit and the path.
+    ///
+    /// The entry is green, the exit is red and the path of the solution is a
+    /// line.
     ///
     /// The entry and the exit are marked even when the solution has no path.
     ///
@@ -67,8 +70,10 @@ impl<G: Shape> Maze<G> {
         self.to_png_with_limits(Some(solution), pixels_per_cell, Limits::new())
     }
 
-    /// Draws the maze as a PNG image, with the limits that are given. Use it when the size comes
-    /// from a source that can be trusted and a bigger image is needed on purpose.
+    /// Draws the maze as a PNG image, with the limits that are given.
+    ///
+    /// Use it when the size comes from a source that can be trusted and a
+    /// bigger image is needed on purpose.
     ///
     /// It marks the solution if there is one, as [`to_png_with`](Self::to_png_with) does.
     ///

@@ -19,8 +19,9 @@ pub enum Selection {
     Mixed,
 }
 
-/// The growing tree algorithm: the maze grows from a list of active cells,
-/// and the cell it grows from is up to you.
+/// The growing tree algorithm: the maze grows from a list of active cells.
+///
+/// The cell it grows from is up to you.
 ///
 /// It starts with a random cell in the list. Each time, it picks a cell of
 /// the list as the [`Selection`] says. If the cell has a neighbor that is not

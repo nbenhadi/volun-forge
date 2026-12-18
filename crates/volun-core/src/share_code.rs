@@ -139,8 +139,10 @@ pub enum ShareCodeError {
     Maze(#[from] MazeError),
 }
 
-/// A short text that rebuilds a maze: the generation, the algorithm, the size,
-/// the seed and, if there is one, the braid.
+/// A short text that rebuilds a maze.
+///
+/// It holds the generation, the algorithm, the size, the seed and, if there is
+/// one, the braid.
 ///
 /// ```text
 /// VF1-wilson-40x30-42-b20
@@ -238,8 +240,9 @@ impl ShareCode {
         self.build_with_limits(Limits::new())
     }
 
-    /// Makes the maze of the code, with the limits that are given. Use it only
-    /// when the source of the code can be trusted.
+    /// Makes the maze of the code, with the limits that are given.
+    ///
+    /// Use it only when the source of the code can be trusted.
     ///
     /// # Errors
     ///

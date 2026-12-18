@@ -15,12 +15,10 @@ pub enum GridError {
     /// A side of the grid is zero.
     #[error("a grid needs at least one cell")]
     Empty,
-    /// The grid has more cells than the limits allow, or than a `CellId` can
-    /// hold.
+    /// The grid has more cells than the limits allow, or than a `CellId` can hold.
     #[error("the grid has too many cells")]
     TooLarge,
-    /// The shape cannot have its cells touch one another, so no maze can reach
-    /// all of them.
+    /// The cells of the shape do not touch, so no maze can reach all of them.
     #[error("the cells of the grid do not all touch")]
     Disconnected,
 }
@@ -54,9 +52,10 @@ impl SquareGrid {
         Self::with_limits(width, height, Limits::new())
     }
 
-    /// Creates a grid of `width` by `height` cells, with the limits that are
-    /// given. Use it when the source of the size can be trusted and a bigger
-    /// grid is needed on purpose.
+    /// Creates a grid of `width` by `height` cells, with the limits that are given.
+    ///
+    /// Use it when the source of the size can be trusted and a bigger grid is
+    /// needed on purpose.
     ///
     /// # Errors
     ///

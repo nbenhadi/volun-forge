@@ -13,9 +13,9 @@ pub enum Event {
     WallOpened(CellId, CellId),
     /// The wall between the two cells closed, so there is no passage.
     WallClosed(CellId, CellId),
-    /// The sector of `size` by `size` cells with its top left cell at `x`,
-    /// `y` turned a quarter. The walls that changed come after it, each in its
-    /// own event.
+    /// The sector of `size` by `size` cells at `x`, `y` turned a quarter.
+    ///
+    /// The walls that changed come after it, each in its own event.
     SectorRotated {
         /// The column of the top left cell of the sector.
         x: u32,

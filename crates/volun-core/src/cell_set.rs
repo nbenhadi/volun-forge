@@ -1,28 +1,23 @@
 use crate::CellId;
 
-/// A set of the cells of a grid. It is the "seen" list of the algorithms.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct CellSet {
     members: Vec<bool>,
 }
 
 impl CellSet {
-    /// Creates an empty set for a grid of `cell_count` cells.
     pub(crate) fn new(cell_count: usize) -> Self {
         Self {
             members: vec![false; cell_count],
         }
     }
 
-    /// Adds a cell and returns whether it was not there before. A cell outside
-    /// the grid is never added.
     pub(crate) fn insert(&mut self, cell: CellId) -> bool {
         self.members
             .get_mut(cell.index())
             .is_some_and(|member| !std::mem::replace(member, true))
     }
 
-    /// Returns whether the cell is in the set.
     pub(crate) fn contains(&self, cell: CellId) -> bool {
         self.members.get(cell.index()).copied().unwrap_or(false)
     }

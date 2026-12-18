@@ -2,8 +2,7 @@ use crate::{CellId, Generator, Rng, SquareGrid, Step};
 
 use super::at;
 
-/// The binary tree algorithm: every cell opens a passage to the north or to
-/// the west.
+/// The binary tree algorithm: every cell opens a passage to the north or to the west.
 ///
 /// It needs no memory. Its mazes have a mark: the
 /// top row and the left column are open corridors from one end to the other,

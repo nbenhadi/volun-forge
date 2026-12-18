@@ -6,8 +6,9 @@ use crate::{CellId, Grid, Maze, Solution, Solver};
 
 use super::{Heuristic, Manhattan, trace, trivial};
 
-/// Greedy best first search: it always goes on from the cell that seems
-/// closest to the goal.
+/// Greedy best first search: it goes on from the cell that seems closest.
+///
+/// It always picks the cell that seems closest to the goal.
 ///
 /// It uses a [`Heuristic`] to guess the steps left, and it does not count the
 /// steps already taken. It finds a path, but not always the one with the

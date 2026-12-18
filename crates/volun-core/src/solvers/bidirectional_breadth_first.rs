@@ -3,8 +3,9 @@ use crate::{CellId, Grid, Maze, Solution, Solver};
 
 use super::{trace, trivial};
 
-/// Bidirectional breadth first search: two searches, one from the start and one
-/// from the end, that go on until they meet.
+/// Bidirectional breadth first search: two searches that go on until they meet.
+///
+/// One starts at the start and the other at the end.
 ///
 /// Each round it goes over a whole layer of the search with the smaller
 /// border. The path has the fewest steps, and it looks at fewer cells than a
