@@ -40,7 +40,10 @@ impl<G: Grid> Guarantee<G> for Protected {
     fn holds(&self, _: &Maze<G>, events: &[Event]) -> bool {
         let touches =
             |&(a, b): &(CellId, CellId)| self.cells.contains(&a) || self.cells.contains(&b);
-        !events.iter().map(Event::cells).any(|cells| touches(&cells))
+        !events
+            .iter()
+            .filter_map(Event::cells)
+            .any(|cells| touches(&cells))
     }
 }
 

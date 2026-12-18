@@ -61,6 +61,7 @@ fn undo<G: Grid>(maze: &mut Maze<G>, events: &[Event]) -> Result<(), MazeError> 
         match *event {
             Event::WallOpened(a, b) => maze.close(a, b)?,
             Event::WallClosed(a, b) => maze.open(a, b)?,
+            Event::SectorRotated { .. } => {}
         }
     }
     Ok(())
@@ -73,7 +74,7 @@ mod tests {
 
     use super::*;
     use crate::testing::{CloseWall, Wander, id, maze, open_maze};
-    use crate::{Connected, Doors, DynamicMaze, Every, Protected, Solvable, Ticks};
+    use crate::{Connected, Doors, DynamicMaze, Every, Protected, Rotation, Solvable, Ticks, Turn};
 
     fn run<M: Mutation<SquareGrid>>(
         maze: &mut Maze<SquareGrid>,
@@ -131,6 +132,16 @@ mod tests {
         let mut guarded = Guarded::new(flicker, |_: &Maze<SquareGrid>, _: &[Event]| false);
         assert_eq!(run(&mut maze, &mut guarded), Ok(Vec::new()));
         assert_eq!(maze, line());
+    }
+
+    #[test]
+    fn undoes_a_rotation_that_breaks_the_guarantee() {
+        let before = open_maze(2, 2, &[(0, 1), (1, 3)]);
+        let mut maze = before.clone();
+        let rotation = Rotation::new(0, 0, 2, Turn::Clockwise);
+        let mut guarded = Guarded::new(rotation, Solvable);
+        assert_eq!(run(&mut maze, &mut guarded), Ok(Vec::new()));
+        assert_eq!(maze, before);
     }
 
     #[test]

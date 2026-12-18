@@ -6,7 +6,8 @@
 //! [`Event`]s of what changed.
 //!
 //! Time is counted in [`Ticks`], which have no length. The same maze, the same
-//! seed and the same rules give the same changes at the same tick.
+//! seed and the same rules give the same changes at the same tick, so
+//! [`DynamicMaze::announce`] can tell what will change in the next ticks.
 //!
 //! ```
 //! use volun_core::generators::DepthFirst;
@@ -20,6 +21,7 @@
 //! # Ok::<(), Box<dyn std::error::Error>>(())
 //! ```
 
+mod announcement;
 mod connected;
 mod doors;
 mod dynamic_maze;
@@ -39,6 +41,7 @@ mod ticks;
 #[cfg(test)]
 mod testing;
 
+pub use announcement::Announcement;
 pub use connected::Connected;
 pub use doors::Doors;
 pub use dynamic_maze::DynamicMaze;
