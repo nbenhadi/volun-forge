@@ -239,10 +239,11 @@ impl Shape for PolarGrid {
 
 #[cfg(test)]
 mod tests {
-    use std::collections::BTreeMap;
-
     use super::*;
-    use crate::testing::{check_every_generic_generator, check_grid_contract, id, indexes};
+    use crate::testing::{
+        check_border_has_no_gap, check_every_generic_generator, check_grid_contract,
+        check_walls_are_the_same_from_either_side, close, id, indexes,
+    };
 
     fn grid(rings: u32) -> Result<PolarGrid, GridError> {
         PolarGrid::new(rings)
@@ -250,10 +251,6 @@ mod tests {
 
     fn neighbors(grid: PolarGrid, cell: u32) -> Vec<usize> {
         indexes(grid.neighbors(id(cell)))
-    }
-
-    fn close(left: f64, right: f64) -> bool {
-        (left - right).abs() < 1e-9
     }
 
     #[test]
@@ -419,12 +416,7 @@ mod tests {
     #[test]
     fn a_wall_is_the_same_from_either_side() -> Result<(), GridError> {
         let rings = grid(9)?;
-        assert!(rings.edges().count() > 0);
-        for (first, second) in rings.edges() {
-            let wall = rings.wall(first, second);
-            assert!(wall.is_some());
-            assert_eq!(wall, rings.wall(second, first));
-        }
+        check_walls_are_the_same_from_either_side(&rings);
         Ok(())
     }
 
@@ -451,16 +443,7 @@ mod tests {
     #[test]
     fn the_border_has_no_gap() -> Result<(), GridError> {
         for rings in [1, 2, 3, 4, 5, 9, 17] {
-            let mut ends = BTreeMap::new();
-            for side in grid(rings)?.border() {
-                for end in [side.start(), side.end()] {
-                    *ends
-                        .entry((end.x().to_bits(), end.y().to_bits()))
-                        .or_insert(0) += 1;
-                }
-            }
-            assert_ne!(ends.len(), 0);
-            assert!(ends.values().all(|&times| times == 2), "{rings} rings");
+            check_border_has_no_gap(&grid(rings)?);
         }
         Ok(())
     }

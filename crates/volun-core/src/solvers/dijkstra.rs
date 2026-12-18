@@ -40,8 +40,7 @@ impl CellCost for UnitCost {
     }
 }
 
-/// Dijkstra's algorithm: it looks first at the cell that costs the least to
-/// reach.
+/// Dijkstra's algorithm: it looks first at the cell that costs the least to reach.
 ///
 /// It finds the path with the lowest total cost, where each cell it enters
 /// adds its [`CellCost`]. With [`UnitCost`] that is a path with the fewest

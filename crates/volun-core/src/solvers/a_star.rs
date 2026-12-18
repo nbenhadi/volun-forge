@@ -32,8 +32,9 @@ pub trait Heuristic<G: Grid> {
     fn estimate(&self, grid: &G, cell: CellId, goal: CellId) -> u32;
 }
 
-/// The Manhattan distance: the columns and the rows between two cells added
-/// up, as if there were no walls.
+/// The Manhattan distance between two cells, as if there were no walls.
+///
+/// It adds up the columns and the rows between them.
 ///
 /// ```
 /// use volun_core::solvers::{Heuristic, Manhattan};
@@ -56,8 +57,10 @@ impl Heuristic<SquareGrid> for Manhattan {
     }
 }
 
-/// No guess at all. A* with it looks at the cells in order of their distance
-/// from the start, and it works with any grid.
+/// No guess at all.
+///
+/// A* with it looks at the cells in order of their distance from the start, and
+/// it works with any grid.
 ///
 /// ```
 /// use volun_core::solvers::{Heuristic, NoHeuristic};
@@ -76,8 +79,9 @@ impl<G: Grid> Heuristic<G> for NoHeuristic {
     }
 }
 
-/// The A* search: it looks first at the cell that seems closest to the goal,
-/// counting the steps already taken and a guess of the steps left.
+/// The A* search: it looks first at the cell that seems closest to the goal.
+///
+/// It counts the steps already taken and a guess of the steps left.
 ///
 /// It finds a path with the fewest steps if the heuristic is right. With
 /// [`Manhattan`] it looks at fewer cells than with [`NoHeuristic`] when the

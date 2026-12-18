@@ -22,8 +22,10 @@ impl<G: Shape> Maze<G> {
         self.write_svg(None)
     }
 
-    /// Draws the maze as SVG, with the entry in green, the exit in red and the
-    /// path of the solution as a line.
+    /// Draws the maze as SVG, with the entry, the exit and the path.
+    ///
+    /// The entry is green, the exit is red and the path of the solution is a
+    /// line.
     ///
     /// The entry and the exit are marked even when the solution has no path.
     #[must_use]

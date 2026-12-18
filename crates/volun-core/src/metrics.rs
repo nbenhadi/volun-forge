@@ -59,15 +59,17 @@ impl Metrics {
         self.dead_ends
     }
 
-    /// Returns the steps of the shortest path from the entry to the exit, or
-    /// `None` if there is no path.
+    /// Returns the steps of the shortest path from the entry to the exit.
+    ///
+    /// It is `None` if there is no path.
     #[must_use]
     pub const fn solution_length(&self) -> Option<usize> {
         self.solution_length
     }
 
-    /// Returns the cells of the shortest path, the exit not included, where
-    /// there is more than one way on, or `None` if there is no path.
+    /// Returns the cells of the shortest path where there is more than one way on.
+    ///
+    /// The exit is not included. It is `None` if there is no path.
     #[must_use]
     pub const fn forks(&self) -> Option<usize> {
         self.forks

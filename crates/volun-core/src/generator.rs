@@ -1,7 +1,8 @@
 use crate::{CellId, Grid, Rng};
 
-/// One change that a generator makes to a maze: it opens or closes the passage between two
-/// cells.
+/// One change that a generator makes to a maze.
+///
+/// It opens or closes the passage between two cells.
 ///
 /// ```
 /// use volun_core::{CellId, Maze, SquareGrid, Step};
@@ -79,16 +80,16 @@ pub enum Step {
 /// system randomness. That way the same seed and the same options give the same
 /// maze on every platform, and changing that is a breaking change.
 pub trait Generator<G: Grid> {
-    /// Returns the steps that carve a maze in `grid`, starting with every wall
-    /// closed.
+    /// Returns the steps that carve a maze in `grid`, starting with every wall closed.
     ///
     /// The steps depend only on the grid and on `rng`, so the same seed gives
     /// the same steps.
     fn steps(&self, grid: &G, rng: Rng) -> impl Iterator<Item = Step>;
 
-    /// Returns whether the maze starts with every passage open, so that the
-    /// steps put walls up. It is `false` when it starts with every wall
-    /// closed, which is the usual case.
+    /// Returns whether the maze starts with every passage open.
+    ///
+    /// The steps then put walls up. It is `false` when the maze starts with
+    /// every wall closed, which is the usual case.
     ///
     /// Use [`Maze::initial`](crate::Maze::initial) to get the maze that the
     /// steps are meant for.

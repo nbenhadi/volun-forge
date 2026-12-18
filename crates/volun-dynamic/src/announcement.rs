@@ -14,8 +14,9 @@ impl Announcement {
         Self { at, event }
     }
 
-    /// Returns the tick at which the event will happen, counted from the start
-    /// of the dynamic maze.
+    /// Returns the tick at which the event will happen.
+    ///
+    /// It is counted from the start of the dynamic maze.
     #[must_use]
     pub const fn at(&self) -> Ticks {
         self.at

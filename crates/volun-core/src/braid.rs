@@ -2,8 +2,9 @@ use crate::generators::pick;
 use crate::{CellId, Grid, Maze, MazeError, Percent, Rng, Seed, Step};
 
 impl<G: Grid> Maze<G> {
-    /// Turns a share of the dead ends into loops, by opening one more passage
-    /// from each of them, and gives the passages it opened.
+    /// Turns a share of the dead ends into loops and returns the passages it opened.
+    ///
+    /// It opens one more passage from each dead end it picks.
     ///
     /// A dead end prefers to join another dead end, so a single passage can
     /// fix two of them. A share of none changes nothing.
@@ -68,12 +69,8 @@ impl<G: Grid> Maze<G> {
 mod tests {
     use super::*;
     use crate::generators::{DepthFirst, Wilson};
-    use crate::testing::{DeadEnds, Ring, id};
+    use crate::testing::{DeadEnds, Ring, id, open_step};
     use crate::{GridError, SquareGrid};
-
-    fn open(a: u32, b: u32) -> Step {
-        Step::Open(id(a), id(b))
-    }
 
     fn wilson(
         width: u32,
@@ -170,12 +167,17 @@ mod tests {
     #[test]
     fn gives_the_reference_passages() -> Result<(), Box<dyn std::error::Error>> {
         let mut near = depth_first(4, 3, 7)?;
-        assert_eq!(near.braid(Percent::ALL, Seed::new(5))?, [open(2, 3)]);
+        assert_eq!(near.braid(Percent::ALL, Seed::new(5))?, [open_step(2, 3)]);
         for percent in [Percent::ALL, Percent::new(50)] {
             let mut maze = depth_first(5, 4, 3)?;
             assert_eq!(
                 maze.braid(percent, Seed::new(9))?,
-                [open(0, 1), open(4, 3), open(13, 8), open(15, 16)]
+                [
+                    open_step(0, 1),
+                    open_step(4, 3),
+                    open_step(13, 8),
+                    open_step(15, 16)
+                ]
             );
             assert_eq!(DeadEnds::count(&maze), 0);
         }

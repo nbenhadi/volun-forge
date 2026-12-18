@@ -99,8 +99,9 @@ impl<G: Grid> Maze<G> {
         Ok(maze)
     }
 
-    /// Returns the maze that the steps of a generator are meant for: every
-    /// wall closed, or every passage open if the generator says so.
+    /// Returns the maze that the steps of a generator are meant for.
+    ///
+    /// Every wall is closed, or every passage is open if the generator says so.
     ///
     /// # Errors
     ///

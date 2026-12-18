@@ -8,8 +8,9 @@ use super::{neighbors_inside, pick};
 // From about this many steps for each cell the dead ends match a uniform tree.
 const DEFAULT_STEPS_PER_CELL: u32 = 30;
 
-/// The origin shift algorithm: it keeps a tree over the cells and moves its
-/// root, one step at a time.
+/// The origin shift algorithm: it moves the root of a tree over the cells.
+///
+/// The root moves one step at a time.
 ///
 /// It starts with a tree and a root, the origin. Each step moves the origin to
 /// a random neighbor and rewires the tree around it. After every step the
@@ -72,14 +73,10 @@ impl Default for OriginShift {
 /// let grid = SquareGrid::new(6, 6)?;
 /// let mut tree = OriginTree::new(&grid).ok_or("the grid is empty")?;
 /// let mut maze = Maze::new(grid);
-/// for (a, b) in tree.passages() {
-///     maze.open(a, b)?;
-/// }
+/// for (a, b) in tree.passages() { maze.open(a, b)?; }
 /// let mut rng = Rng::new(Seed::new(1));
 /// let shifted = tree.shift(&grid, &mut rng).ok_or("no neighbor")?;
-/// for step in shifted.steps() {
-///     maze.apply(step)?;
-/// }
+/// for step in shifted.steps() { maze.apply(step)?; }
 /// assert!(maze.is_perfect());
 /// # Ok::<(), Box<dyn std::error::Error>>(())
 /// ```
@@ -98,8 +95,9 @@ pub struct Shifted {
 }
 
 impl OriginTree {
-    /// Makes the tree that [`OriginShift`] starts with, which reaches every
-    /// cell from the last one, the origin, or `None` if the grid is empty.
+    /// Makes the tree that [`OriginShift`] starts with, or `None` if the grid is empty.
+    ///
+    /// It reaches every cell from the last one, the origin.
     #[must_use]
     pub fn new<G: Grid>(grid: &G) -> Option<Self> {
         let count = grid.cell_count();
@@ -131,8 +129,9 @@ impl OriginTree {
         self.origin
     }
 
-    /// Returns the passages of the tree, each as a cell and its parent, by
-    /// the number of the cell.
+    /// Returns the passages of the tree, each as a cell and its parent.
+    ///
+    /// They come in the order of the number of the cell.
     pub fn passages(&self) -> impl Iterator<Item = (CellId, CellId)> {
         self.parents
             .iter()
@@ -143,8 +142,9 @@ impl OriginTree {
             })
     }
 
-    /// Moves the origin to a random neighbor and rewires the tree, or returns
-    /// `None` when the origin has no neighbor.
+    /// Moves the origin to a random neighbor and rewires the tree.
+    ///
+    /// It returns `None` when the origin has no neighbor.
     pub fn shift<G: Grid>(&mut self, grid: &G, rng: &mut Rng) -> Option<Shifted> {
         let from = self.origin;
         let to = pick(|| neighbors_inside(grid, from), rng)?;
@@ -156,8 +156,9 @@ impl OriginTree {
 }
 
 impl Shifted {
-    /// Returns the steps that turn the maze of the tree before into the maze
-    /// of the tree after. There is none when the passage was there already.
+    /// Returns the steps that turn the maze of the tree before into the one after.
+    ///
+    /// There is none when the passage was there already.
     pub fn steps(self) -> impl Iterator<Item = Step> {
         let moved = self.old != Some(self.from);
         [
@@ -214,16 +215,8 @@ fn grow<I: Iterator<Item = CellId>>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::testing::{DeadEnds, Outside, check_contract, id};
+    use crate::testing::{DeadEnds, Outside, check_contract, close_step, id, open_step};
     use crate::{GridError, Seed, SquareGrid};
-
-    fn open(a: u32, b: u32) -> Step {
-        Step::Open(id(a), id(b))
-    }
-
-    fn close(a: u32, b: u32) -> Step {
-        Step::Close(id(a), id(b))
-    }
 
     fn steps_of(
         generator: OriginShift,
@@ -259,17 +252,17 @@ mod tests {
         assert_eq!(
             steps_of(OriginShift::new(0), 4, 3, 7)?,
             [
-                open(0, 1),
-                open(1, 2),
-                open(2, 3),
-                open(3, 7),
-                open(4, 5),
-                open(5, 6),
-                open(6, 7),
-                open(7, 11),
-                open(8, 9),
-                open(9, 10),
-                open(10, 11),
+                open_step(0, 1),
+                open_step(1, 2),
+                open_step(2, 3),
+                open_step(3, 7),
+                open_step(4, 5),
+                open_step(5, 6),
+                open_step(6, 7),
+                open_step(7, 11),
+                open_step(8, 9),
+                open_step(9, 10),
+                open_step(10, 11),
             ]
         );
         Ok(())
@@ -281,22 +274,22 @@ mod tests {
         assert_eq!(
             steps[11..],
             [
-                open(10, 6),
-                close(6, 7),
-                open(6, 7),
-                close(7, 11),
-                open(5, 1),
-                close(1, 2),
-                open(1, 2),
-                close(2, 3),
-                open(2, 6),
-                close(6, 5),
-                open(6, 5),
-                close(5, 1),
-                open(4, 8),
-                close(8, 9),
-                open(7, 11),
-                close(11, 10),
+                open_step(10, 6),
+                close_step(6, 7),
+                open_step(6, 7),
+                close_step(7, 11),
+                open_step(5, 1),
+                close_step(1, 2),
+                open_step(1, 2),
+                close_step(2, 3),
+                open_step(2, 6),
+                close_step(6, 5),
+                open_step(6, 5),
+                close_step(5, 1),
+                open_step(4, 8),
+                close_step(8, 9),
+                open_step(7, 11),
+                close_step(11, 10),
             ]
         );
         Ok(())

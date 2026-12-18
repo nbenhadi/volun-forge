@@ -96,8 +96,9 @@ mod sealed {
 
 use sealed::FileGrid;
 
-/// A grid that a maze can be written on as JSON. It is implemented by the
-/// grids of the library only.
+/// A grid that a maze can be written on as JSON.
+///
+/// It is implemented by the grids of the library only.
 pub trait JsonGrid: FileGrid + Copy {}
 
 impl<G: FileGrid + Copy> JsonGrid for G {}
@@ -255,8 +256,9 @@ impl<G: JsonGrid> Maze<G> {
         Ok(serde_json::to_string_pretty(&file_of(self))?)
     }
 
-    /// Reads a maze from the JSON that [`to_json`](Self::to_json) writes, with
-    /// the default [`Limits`].
+    /// Reads a maze from the JSON that [`to_json`](Self::to_json) writes.
+    ///
+    /// It uses the default [`Limits`].
     ///
     /// It checks that the format is known, that the file holds this grid, that
     /// the grid can be made and is not over the limits, that every passage
@@ -272,8 +274,9 @@ impl<G: JsonGrid> Maze<G> {
         Self::from_json_with_limits(text, Limits::new())
     }
 
-    /// Reads a maze from JSON with the limits that are given. Use it only when
-    /// the source of the text can be trusted.
+    /// Reads a maze from JSON with the limits that are given.
+    ///
+    /// Use it only when the source of the text can be trusted.
     ///
     /// # Errors
     ///

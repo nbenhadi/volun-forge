@@ -2,8 +2,9 @@ use crate::{Generator, Rng, SquareGrid, Step};
 
 use super::at;
 
-/// The sidewinder algorithm: row by row, it joins cells into runs and opens
-/// one passage to the north from each run.
+/// The sidewinder algorithm: row by row, it joins cells into runs.
+///
+/// It opens one passage to the north from each run.
 ///
 /// The top row is an open corridor from one end to the other. Its mazes have
 /// a mark: long horizontal corridors, and a passage to the north from every

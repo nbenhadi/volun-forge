@@ -38,8 +38,7 @@ pub struct ShiftOrigin {
 }
 
 impl ShiftOrigin {
-    /// Creates the mutation, with the origin at `origin` and `steps` steps in
-    /// each run.
+    /// Creates the mutation, with the origin at `origin` and `steps` steps in each run.
     #[must_use]
     pub const fn new(origin: CellId, steps: u32) -> Self {
         Self { origin, steps }

@@ -9,23 +9,17 @@ impl Maze<SquareGrid> {
     /// that are shared by two cells are drawn once. It ends with a new line.
     ///
     /// ```
-    /// use volun_core::{Maze, SquareGrid};
     /// use volun_core::generators::DepthFirst;
+    /// use volun_core::{Maze, Seed, SquareGrid};
     ///
-    /// let maze = Maze::builder(SquareGrid::new(4, 3)?)
-    ///     .generator(DepthFirst)
-    ///     .seed(7)
-    ///     .build()?;
-    /// let drawing = "\
-    /// +---+---+---+---+
-    /// |           |   |
-    /// +   +---+---+   +
-    /// |   |       |   |
-    /// +   +   +   +   +
-    /// |       |       |
-    /// +---+---+---+---+
-    /// ";
-    /// assert_eq!(maze.to_ascii(), drawing);
+    /// let maze = Maze::generate(SquareGrid::new(3, 2)?, &DepthFirst, Seed::new(7))?;
+    /// assert_eq!(maze.to_ascii(), "\
+    /// +---+---+---+
+    /// |       |   |
+    /// +   +   +   +
+    /// |   |       |
+    /// +---+---+---+
+    /// ");
     /// # Ok::<(), Box<dyn std::error::Error>>(())
     /// ```
     #[must_use]
@@ -33,8 +27,9 @@ impl Maze<SquareGrid> {
         self.draw(None)
     }
 
-    /// Draws the maze as text, with the entry as `S`, the exit as `E` and the
-    /// path of the solution as dots.
+    /// Draws the maze as text, with the entry, the exit and the path marked.
+    ///
+    /// The entry is `S`, the exit is `E` and the path of the solution is dots.
     ///
     /// The entry and the exit are marked even when the solution has no path.
     #[must_use]

@@ -1,7 +1,8 @@
 /// Identifies a cell inside a grid.
 ///
-/// It is a number from 0 to one less than the number of cells. Each grid decides which number
-/// each cell has. A [`SquareGrid`](crate::SquareGrid) counts row by row.
+/// It is a number from 0 to one less than the number of cells. Each grid
+/// decides which number each cell has. A [`SquareGrid`](crate::SquareGrid)
+/// counts row by row.
 ///
 /// ```
 /// use volun_core::{CellId, SquareGrid};

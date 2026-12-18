@@ -1,7 +1,6 @@
 use crate::grids::outline;
 use crate::{CellId, Grid, Point, Segment, Shape};
 
-/// A grid in a circle: every cell touches the next one and the previous one.
 pub(crate) struct Ring(pub u32);
 
 impl Grid for Ring {
@@ -23,7 +22,6 @@ impl Grid for Ring {
     }
 }
 
-/// A square grid that counts how many times its cells are asked about.
 pub(crate) struct Counting {
     grid: crate::SquareGrid,
     asked: std::cell::Cell<u64>,
@@ -58,7 +56,6 @@ impl Grid for Counting {
     }
 }
 
-/// A grid of two separate pairs of cells: 0 with 1, and 2 with 3.
 pub(crate) struct Islands;
 
 impl Grid for Islands {
@@ -74,8 +71,6 @@ impl Grid for Islands {
     }
 }
 
-/// A grid that breaks the contract: it has the four cells of a chain, and it also gives a neighbor
-/// that is not in the grid.
 pub(crate) struct Outside;
 
 impl Grid for Outside {
@@ -96,7 +91,6 @@ impl Grid for Outside {
     }
 }
 
-/// A grid in a line: every cell touches the one before and the one after.
 pub(crate) struct Line(pub u32);
 
 impl Grid for Line {
@@ -115,7 +109,6 @@ impl Grid for Line {
     }
 }
 
-/// A grid of three square cells in the shape of an L: 0 and 1 side by side, and 2 under 1.
 pub(crate) struct Ell;
 
 impl Grid for Ell {

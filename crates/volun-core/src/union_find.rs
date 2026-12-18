@@ -2,8 +2,6 @@ use std::cmp::Ordering;
 
 use crate::CellId;
 
-/// Groups of cells that can be joined. It tells fast if two cells are in the
-/// same group.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct UnionFind {
     parent: Vec<usize>,
@@ -11,7 +9,6 @@ pub(crate) struct UnionFind {
 }
 
 impl UnionFind {
-    /// Creates `cell_count` groups of one cell each.
     pub(crate) fn new(cell_count: usize) -> Self {
         Self {
             parent: (0..cell_count).collect(),
@@ -19,8 +16,6 @@ impl UnionFind {
         }
     }
 
-    /// Joins the groups of two cells and returns whether they were apart. A
-    /// cell outside the grid joins nothing.
     pub(crate) fn union(&mut self, a: CellId, b: CellId) -> bool {
         if a.index() >= self.parent.len() || b.index() >= self.parent.len() {
             return false;
@@ -40,9 +35,6 @@ impl UnionFind {
         true
     }
 
-    /// Gives the cell that stands for the group of `cell`, or nothing when the
-    /// cell is outside the grid. Two cells are in the same group when they
-    /// give the same cell.
     pub(crate) fn find(&mut self, cell: CellId) -> Option<CellId> {
         if cell.index() >= self.parent.len() {
             return None;

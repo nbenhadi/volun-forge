@@ -68,7 +68,6 @@ impl Segment {
     }
 }
 
-/// The sides of a closed shape with these corners, in order.
 pub(crate) fn outline<const N: usize>(corners: [(f64, f64); N]) -> impl Iterator<Item = Segment> {
     (0..N).map(move |index| {
         let (x, y) = corners[index];
@@ -77,8 +76,7 @@ pub(crate) fn outline<const N: usize>(corners: [(f64, f64); N]) -> impl Iterator
     })
 }
 
-/// A grid that can say where its cells and its walls are, so a maze on it can
-/// be drawn.
+/// A grid that can say where its cells and its walls are, so a maze on it can be drawn.
 ///
 /// A grid that does not have it still works with the generators and the
 /// solvers.
@@ -97,8 +95,7 @@ pub(crate) fn outline<const N: usize>(corners: [(f64, f64); N]) -> impl Iterator
 /// - The wall between two cells that touch is the same from either side.
 /// - The border is the outline of the grid, and it has no gap.
 pub trait Shape: Grid {
-    /// Returns the segment that separates two cells that touch, or `None` if
-    /// they do not touch.
+    /// Returns the segment that separates two cells, or `None` if they do not touch.
     fn wall(&self, first: CellId, second: CellId) -> Option<Segment>;
 
     /// Returns the segments of the outline of the grid.

@@ -39,19 +39,16 @@ pub(crate) fn check_contract<A: Generator<crate::SquareGrid>>(
 pub(crate) struct DeadEnds;
 
 impl DeadEnds {
-    /// The number of cells that have a single passage.
     pub(crate) fn count<G: Grid>(maze: &crate::Maze<G>) -> u32 {
         u32::try_from(maze.dead_ends().count()).unwrap_or(u32::MAX)
     }
 
-    /// The share of the cells that have a single passage.
     pub(crate) fn share<G: Grid>(maze: &crate::Maze<G>) -> f64 {
         let cells = u32::try_from(maze.grid().cell_count()).unwrap_or(0);
         f64::from(Self::count(maze)) / f64::from(cells)
     }
 }
 
-/// The most passages in a straight line that are closed, one after the other.
 pub(crate) fn longest_straight_wall(maze: &crate::Maze<crate::SquareGrid>) -> u32 {
     let grid = maze.grid();
     let (width, height) = (grid.width(), grid.height());
@@ -85,8 +82,7 @@ pub(crate) fn longest_straight_wall(maze: &crate::Maze<crate::SquareGrid>) -> u3
     longest
 }
 
-/// The distance in steps from `from` to every cell, worked out in the slowest
-/// and simplest way, so that it does not depend on any solver.
+// It is slow and simple on purpose, so that it does not depend on any solver.
 pub(crate) fn reference_distances<G: Grid>(maze: &crate::Maze<G>, from: CellId) -> Vec<u32> {
     let cells = maze.grid().cell_count();
     let mut distance = vec![u32::MAX; cells];
@@ -112,7 +108,6 @@ pub(crate) fn reference_distances<G: Grid>(maze: &crate::Maze<G>, from: CellId) 
     distance
 }
 
-/// A maze with loops: a perfect one with a quarter of the walls taken down.
 pub(crate) fn loopy(
     width: u32,
     height: u32,
@@ -194,8 +189,6 @@ fn check_paths<S: crate::Solver<crate::SquareGrid>>(
     Ok(())
 }
 
-/// A generator for any grid must leave out a neighbor that is not in the grid, and still make a
-/// perfect maze with the cells that are.
 pub(crate) fn check_ignores_outside_neighbors<A: Generator<super::Outside>>(
     generator: &A,
 ) -> Result<(), Box<dyn std::error::Error>> {

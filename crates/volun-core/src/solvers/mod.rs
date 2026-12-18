@@ -24,8 +24,6 @@ pub use wall_follower::{Hand, WallFollower};
 
 use crate::{CellId, Grid, Maze, Solution};
 
-/// Follows the parents back from `end` and gives the cells from the start to
-/// `end`.
 fn trace(parents: &[Option<CellId>], end: CellId) -> Vec<CellId> {
     let mut path = vec![end];
     let mut cell = end;
@@ -37,9 +35,6 @@ fn trace(parents: &[Option<CellId>], end: CellId) -> Vec<CellId> {
     path
 }
 
-/// Answers the searches that need no search: a cell that is not in the grid,
-/// which has nothing to visit and no path, and a cell to itself, which is its
-/// own path.
 fn trivial<G: Grid>(maze: &Maze<G>, from: CellId, to: CellId) -> Option<Solution> {
     let grid = maze.grid();
     if !grid.contains(from) || !grid.contains(to) {

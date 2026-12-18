@@ -1,5 +1,6 @@
-/// The number that decides every random choice. The same seed always gives the
-/// same maze.
+/// The number that decides every random choice.
+///
+/// The same seed always gives the same maze.
 ///
 /// ```
 /// use volun_core::generators::DepthFirst;

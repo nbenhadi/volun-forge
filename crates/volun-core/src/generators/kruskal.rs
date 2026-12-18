@@ -1,8 +1,9 @@
 use crate::union_find::UnionFind;
 use crate::{CellId, Generator, Grid, Rng, Step};
 
-/// Kruskal's algorithm: it shuffles every wall and takes down the ones that
-/// join two cells that are not yet joined.
+/// Kruskal's algorithm: it shuffles every wall and takes down the useful ones.
+///
+/// A wall is taken down when it joins two cells that are not yet joined.
 ///
 /// Its mazes have a mark: many short dead ends, around three in ten cells in a
 /// square grid, and no direction is preferred.
