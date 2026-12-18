@@ -1,6 +1,9 @@
 use serde::{Deserialize, Serialize};
 
-use crate::{CellId, Grid, GridError, Limits, Maze, MazeError, SquareGrid};
+use crate::{
+    CellId, GridError, GridKind, HexagonalGrid, Limits, Maze, MazeError, PolarGrid, SquareGrid,
+    ToroidalGrid, TriangularGrid,
+};
 
 const FORMAT: u32 = 1;
 
@@ -25,6 +28,14 @@ pub enum JsonError {
     /// The grid cannot be made.
     #[error(transparent)]
     Grid(#[from] GridError),
+    /// The file holds a grid of another shape than the one it is read as.
+    #[error("the file holds a {found} grid and not a {wanted} grid")]
+    WrongGrid {
+        /// The shape that the file holds.
+        found: GridKind,
+        /// The shape that it was read as.
+        wanted: GridKind,
+    },
     /// A passage, the entry or the exit does not fit in the grid.
     #[error(transparent)]
     Maze(#[from] MazeError),
@@ -48,35 +59,163 @@ struct File {
 
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
-enum GridFile {
+pub enum GridFile {
     Square { width: u32, height: u32 },
+    Toroidal { width: u32, height: u32 },
+    Hexagonal { width: u32, height: u32 },
+    Triangular { width: u32, height: u32 },
+    Polar { rings: u32 },
 }
 
-impl Maze<SquareGrid> {
-    fn file(&self) -> File {
-        let grid = *self.grid();
-        let mut passages: Vec<[u32; 2]> = grid
-            .cells()
-            .flat_map(|first| {
-                self.passages(first)
-                    .filter(move |second| *second > first)
-                    .map(move |second| [first.value(), second.value()])
-            })
-            .collect();
-        passages.sort_unstable();
-        File {
-            format: FORMAT,
-            volun_forge: env!("CARGO_PKG_VERSION").to_owned(),
-            grid: GridFile::Square {
-                width: grid.width(),
-                height: grid.height(),
-            },
-            entry: self.entry().value(),
-            exit: self.exit().value(),
-            passages,
+impl GridFile {
+    const fn kind(&self) -> GridKind {
+        match self {
+            Self::Square { .. } => GridKind::Square,
+            Self::Toroidal { .. } => GridKind::Toroidal,
+            Self::Hexagonal { .. } => GridKind::Hexagonal,
+            Self::Triangular { .. } => GridKind::Triangular,
+            Self::Polar { .. } => GridKind::Polar,
+        }
+    }
+}
+
+#[derive(Debug, Deserialize)]
+struct Peek {
+    grid: GridFile,
+}
+
+mod sealed {
+    use super::{GridFile, JsonError, Limits};
+
+    pub trait FileGrid: crate::Grid + Sized {
+        fn describe(&self) -> GridFile;
+
+        fn build(file: &GridFile, limits: Limits) -> Result<Self, JsonError>;
+    }
+}
+
+use sealed::FileGrid;
+
+/// A grid that a maze can be written on as JSON. It is implemented by the
+/// grids of the library only.
+pub trait JsonGrid: FileGrid + Copy {}
+
+impl<G: FileGrid + Copy> JsonGrid for G {}
+
+macro_rules! sided_grid {
+    ($grid:ident, $variant:ident) => {
+        impl sealed::FileGrid for $grid {
+            fn describe(&self) -> GridFile {
+                GridFile::$variant {
+                    width: self.width(),
+                    height: self.height(),
+                }
+            }
+
+            fn build(file: &GridFile, limits: Limits) -> Result<Self, JsonError> {
+                match *file {
+                    GridFile::$variant { width, height } => {
+                        Ok(Self::with_limits(width, height, limits)?)
+                    }
+                    ref other => Err(JsonError::WrongGrid {
+                        found: other.kind(),
+                        wanted: GridKind::$variant,
+                    }),
+                }
+            }
+        }
+    };
+}
+
+sided_grid!(SquareGrid, Square);
+sided_grid!(ToroidalGrid, Toroidal);
+sided_grid!(HexagonalGrid, Hexagonal);
+sided_grid!(TriangularGrid, Triangular);
+
+impl sealed::FileGrid for PolarGrid {
+    fn describe(&self) -> GridFile {
+        GridFile::Polar {
+            rings: self.rings(),
         }
     }
 
+    fn build(file: &GridFile, limits: Limits) -> Result<Self, JsonError> {
+        match *file {
+            GridFile::Polar { rings } => Ok(Self::with_limits(rings, limits)?),
+            ref other => Err(JsonError::WrongGrid {
+                found: other.kind(),
+                wanted: GridKind::Polar,
+            }),
+        }
+    }
+}
+
+fn file_of<G: JsonGrid>(maze: &Maze<G>) -> File {
+    let grid = *maze.grid();
+    let mut passages: Vec<[u32; 2]> = grid
+        .cells()
+        .flat_map(|first| {
+            maze.passages(first)
+                .filter(move |second| *second > first)
+                .map(move |second| [first.value(), second.value()])
+        })
+        .collect();
+    passages.sort_unstable();
+    File {
+        format: FORMAT,
+        volun_forge: env!("CARGO_PKG_VERSION").to_owned(),
+        grid: grid.describe(),
+        entry: maze.entry().value(),
+        exit: maze.exit().value(),
+        passages,
+    }
+}
+
+fn read<G: JsonGrid>(text: &str, limits: Limits) -> Result<Maze<G>, JsonError> {
+    check_format(text)?;
+    let file: File = serde_json::from_str(text)?;
+    let mut maze = Maze::new(G::build(&file.grid, limits)?);
+    for [first, second] in file.passages {
+        maze.open(CellId::new(first), CellId::new(second))?;
+    }
+    maze.set_entry(CellId::new(file.entry))?;
+    maze.set_exit(CellId::new(file.exit))?;
+    Ok(maze)
+}
+
+fn check_format(text: &str) -> Result<(), JsonError> {
+    let header: Header = serde_json::from_str(text)?;
+    if header.format == 0 || header.format > FORMAT {
+        return Err(JsonError::UnsupportedFormat(header.format));
+    }
+    Ok(())
+}
+
+impl GridKind {
+    /// Tells which grid a maze in JSON is on, without reading the maze.
+    ///
+    /// Use it to choose the type to read the text with.
+    ///
+    /// ```
+    /// use volun_core::GridKind;
+    ///
+    /// let text = r#"{"format":1,"grid":{"type":"polar","rings":3}}"#;
+    /// assert_eq!(GridKind::of_json(text)?, GridKind::Polar);
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
+    ///
+    /// # Errors
+    ///
+    /// Returns a [`JsonError`] if the text is not JSON, if its format is not
+    /// known, or if it has no grid that the library knows.
+    pub fn of_json(text: &str) -> Result<Self, JsonError> {
+        check_format(text)?;
+        let peek: Peek = serde_json::from_str(text)?;
+        Ok(peek.grid.kind())
+    }
+}
+
+impl<G: JsonGrid> Maze<G> {
     /// Writes the maze as JSON, in one line.
     ///
     /// The text has the number of the format, the version of the library, the
@@ -103,7 +242,7 @@ impl Maze<SquareGrid> {
     /// Returns [`JsonError::Syntax`] if the text cannot be written, which does
     /// not happen with the data of a maze.
     pub fn to_json(&self) -> Result<String, JsonError> {
-        Ok(serde_json::to_string(&self.file())?)
+        Ok(serde_json::to_string(&file_of(self))?)
     }
 
     /// Writes the maze as JSON, with one value on each line.
@@ -113,17 +252,18 @@ impl Maze<SquareGrid> {
     /// Returns [`JsonError::Syntax`] if the text cannot be written, which does
     /// not happen with the data of a maze.
     pub fn to_json_pretty(&self) -> Result<String, JsonError> {
-        Ok(serde_json::to_string_pretty(&self.file())?)
+        Ok(serde_json::to_string_pretty(&file_of(self))?)
     }
 
     /// Reads a maze from the JSON that [`to_json`](Self::to_json) writes, with
     /// the default [`Limits`].
     ///
-    /// It checks that the format is known, that the grid can be made and is not
-    /// over the limits, that every passage joins two cells that touch, and that
-    /// the entry and the exit are in the grid. The version of the library is not
-    /// used. The text can come from anywhere, so a size over the limit gives an
-    /// error and asks for no memory.
+    /// It checks that the format is known, that the file holds this grid, that
+    /// the grid can be made and is not over the limits, that every passage
+    /// joins two cells that touch, and that the entry and the exit are in the
+    /// grid. The version of the library is not used. The text can come from
+    /// anywhere, so a size over the limit gives an error and asks for no
+    /// memory.
     ///
     /// # Errors
     ///
@@ -139,30 +279,19 @@ impl Maze<SquareGrid> {
     ///
     /// Returns a [`JsonError`] that says which part is wrong.
     pub fn from_json_with_limits(text: &str, limits: Limits) -> Result<Self, JsonError> {
-        let header: Header = serde_json::from_str(text)?;
-        if header.format == 0 || header.format > FORMAT {
-            return Err(JsonError::UnsupportedFormat(header.format));
-        }
-        let file: File = serde_json::from_str(text)?;
-        let GridFile::Square { width, height } = file.grid;
-        let mut maze = Self::new(SquareGrid::with_limits(width, height, limits)?);
-        for [first, second] in file.passages {
-            maze.open(CellId::new(first), CellId::new(second))?;
-        }
-        maze.set_entry(CellId::new(file.entry))?;
-        maze.set_exit(CellId::new(file.exit))?;
-        Ok(maze)
+        read(text, limits)
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::Grid;
     use crate::generators::{
         BinaryTree, DepthFirst, Kruskal, RecursiveDivision, Sidewinder, Wilson,
     };
     use crate::testing::reference_maze;
-    use crate::{Percent, Seed};
+    use crate::{GridKind, HexagonalGrid, Percent, PolarGrid, Seed, ToroidalGrid, TriangularGrid};
     use serde_json::Value;
 
     fn reference_json() -> String {
@@ -334,7 +463,7 @@ mod tests {
         let text = maze.to_json()?;
         let less = Limits::new().with_max_cells(99);
         assert!(matches!(
-            Maze::from_json_with_limits(&text, less),
+            Maze::<SquareGrid>::from_json_with_limits(&text, less),
             Err(JsonError::Grid(GridError::TooLarge))
         ));
         let exact = Limits::new().with_max_cells(100);
@@ -379,5 +508,154 @@ mod tests {
             error.map(|_| ()).err().map(|error| error.to_string()),
             Some("the format 7 is not known, this version reads format 1".to_owned())
         );
+    }
+
+    fn maze_on<G: Grid + Copy>(grid: G) -> Result<Maze<G>, MazeError> {
+        Maze::generate(grid, &DepthFirst, Seed::new(7))
+    }
+
+    #[test]
+    fn a_maze_on_any_grid_is_read_back_equal() -> Result<(), Box<dyn std::error::Error>> {
+        let square = maze_on(SquareGrid::new(5, 4)?)?;
+        assert_eq!(Maze::from_json(&square.to_json()?)?, square);
+        assert_eq!(Maze::from_json(&square.to_json_pretty()?)?, square);
+        let torus = maze_on(ToroidalGrid::new(5, 4)?)?;
+        assert_eq!(Maze::from_json(&torus.to_json()?)?, torus);
+        let hexagons = maze_on(HexagonalGrid::new(5, 4)?)?;
+        assert_eq!(Maze::from_json(&hexagons.to_json()?)?, hexagons);
+        let triangles = maze_on(TriangularGrid::new(5, 4)?)?;
+        assert_eq!(Maze::from_json(&triangles.to_json_pretty()?)?, triangles);
+        let rings = maze_on(PolarGrid::new(4)?)?;
+        assert_eq!(Maze::from_json(&rings.to_json()?)?, rings);
+        Ok(())
+    }
+
+    #[test]
+    fn the_file_says_which_grid_it_holds() -> Result<(), Box<dyn std::error::Error>> {
+        let types = [
+            (maze_on(SquareGrid::new(5, 4)?)?.to_json()?, "square"),
+            (maze_on(ToroidalGrid::new(5, 4)?)?.to_json()?, "toroidal"),
+            (maze_on(HexagonalGrid::new(5, 4)?)?.to_json()?, "hexagonal"),
+            (
+                maze_on(TriangularGrid::new(5, 4)?)?.to_json()?,
+                "triangular",
+            ),
+            (maze_on(PolarGrid::new(4)?)?.to_json()?, "polar"),
+        ];
+        for (text, name) in types {
+            let value: Value = serde_json::from_str(&text)?;
+            assert_eq!(value["grid"]["type"], name);
+            assert_eq!(GridKind::of_json(&text)?.name(), name);
+        }
+        let polar: Value = serde_json::from_str(&maze_on(PolarGrid::new(4)?)?.to_json()?)?;
+        assert_eq!(polar["grid"]["rings"], 4);
+        Ok(())
+    }
+
+    #[test]
+    fn reading_a_grid_as_another_is_an_error_that_names_both()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let hexagons = maze_on(HexagonalGrid::new(5, 4)?)?.to_json()?;
+        let error = Maze::<SquareGrid>::from_json(&hexagons).err();
+        assert!(matches!(
+            error,
+            Some(JsonError::WrongGrid {
+                found: GridKind::Hexagonal,
+                wanted: GridKind::Square
+            })
+        ));
+        assert_eq!(
+            error.map(|error| error.to_string()),
+            Some("the file holds a hexagonal grid and not a square grid".to_owned())
+        );
+        let square = maze_on(SquareGrid::new(5, 4)?)?.to_json()?;
+        assert!(matches!(
+            Maze::<PolarGrid>::from_json(&square),
+            Err(JsonError::WrongGrid {
+                found: GridKind::Square,
+                wanted: GridKind::Polar
+            })
+        ));
+        Ok(())
+    }
+
+    #[test]
+    fn tells_the_grid_of_a_text_and_refuses_what_is_not_a_maze() {
+        let unknown =
+            r#"{"format":1,"grid":{"type":"hex","width":2},"entry":0,"exit":1,"passages":[]}"#;
+        assert!(matches!(
+            GridKind::of_json(unknown),
+            Err(JsonError::Syntax(_))
+        ));
+        assert!(matches!(
+            GridKind::of_json("nonsense"),
+            Err(JsonError::Syntax(_))
+        ));
+        let future = r#"{"format":2,"grid":{"type":"square","width":2,"height":1}}"#;
+        assert!(matches!(
+            GridKind::of_json(future),
+            Err(JsonError::UnsupportedFormat(2))
+        ));
+        let bare = r#"{"format":1,"grid":{"type":"polar","rings":3}}"#;
+        assert_eq!(GridKind::of_json(bare).ok(), Some(GridKind::Polar));
+    }
+
+    #[test]
+    fn the_limits_hold_on_every_grid() {
+        let huge = [
+            r#"{"type":"toroidal","width":65535,"height":65535}"#,
+            r#"{"type":"hexagonal","width":65535,"height":65535}"#,
+            r#"{"type":"triangular","width":65535,"height":65535}"#,
+            r#"{"type":"polar","rings":100000}"#,
+            r#"{"type":"polar","rings":5000}"#,
+        ];
+        for grid in huge {
+            let text = format!(r#"{{"format":1,"grid":{grid},"entry":0,"exit":1,"passages":[]}}"#);
+            let kind = GridKind::of_json(&text).ok();
+            let error = match kind {
+                Some(GridKind::Toroidal) => Maze::<ToroidalGrid>::from_json(&text).err(),
+                Some(GridKind::Hexagonal) => Maze::<HexagonalGrid>::from_json(&text).err(),
+                Some(GridKind::Triangular) => Maze::<TriangularGrid>::from_json(&text).err(),
+                _ => Maze::<PolarGrid>::from_json(&text).err(),
+            };
+            assert!(
+                matches!(error, Some(JsonError::Grid(GridError::TooLarge))),
+                "{grid}"
+            );
+        }
+        let empty =
+            r#"{"format":1,"grid":{"type":"polar","rings":0},"entry":0,"exit":0,"passages":[]}"#;
+        assert!(matches!(
+            Maze::<PolarGrid>::from_json(empty),
+            Err(JsonError::Grid(GridError::Empty))
+        ));
+        let column = concat!(
+            r#"{"format":1,"grid":{"type":"triangular","width":1,"height":9},"#,
+            r#""entry":0,"exit":1,"passages":[]}"#
+        );
+        assert!(matches!(
+            Maze::<TriangularGrid>::from_json(column),
+            Err(JsonError::Grid(GridError::Disconnected))
+        ));
+    }
+
+    #[test]
+    fn a_passage_that_wraps_is_only_valid_on_the_toroidal_grid() {
+        let wrapped = concat!(
+            r#"{"format":1,"grid":{"type":"toroidal","width":3,"height":3},"#,
+            r#""entry":0,"exit":2,"passages":[[0,2]]}"#
+        );
+        assert!(Maze::<ToroidalGrid>::from_json(wrapped).is_ok());
+        let flat = wrapped.replace("toroidal", "square");
+        assert!(matches!(
+            Maze::<SquareGrid>::from_json(&flat),
+            Err(JsonError::Maze(MazeError::NotNeighbors))
+        ));
+    }
+
+    #[test]
+    fn the_file_of_a_square_grid_is_the_same_as_before() -> Result<(), Box<dyn std::error::Error>> {
+        assert_eq!(reference_maze()?.to_json()?, reference_json());
+        Ok(())
     }
 }

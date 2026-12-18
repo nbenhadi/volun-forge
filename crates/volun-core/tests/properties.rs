@@ -556,7 +556,7 @@ proptest! {
 
     #[test]
     fn any_text_is_a_maze_or_an_error(text in any::<String>()) {
-        let _ = Maze::from_json_with_limits(&text, Limits::new().with_max_cells(1_000));
+        let _ = Maze::<SquareGrid>::from_json_with_limits(&text, Limits::new().with_max_cells(1_000));
     }
 
     #[test]
@@ -570,11 +570,11 @@ proptest! {
         let json = loopy(width, height, seed)?.to_json().map_err(fail)?;
         let limits = Limits::new().with_max_cells(1_000);
         let at = cut.index(json.len() + 1);
-        let _ = Maze::from_json_with_limits(json.get(..at).unwrap_or(""), limits);
+        let _ = Maze::<SquareGrid>::from_json_with_limits(json.get(..at).unwrap_or(""), limits);
         let changed: String = json
             .char_indices()
             .map(|(index, found)| if index == at { replacement } else { found })
             .collect();
-        let _ = Maze::from_json_with_limits(&changed, limits);
+        let _ = Maze::<SquareGrid>::from_json_with_limits(&changed, limits);
     }
 }
