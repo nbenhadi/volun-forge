@@ -80,3 +80,20 @@ pub(crate) fn replay(maze: &mut Maze<SquareGrid>, events: &[Event]) -> Result<()
     }
     Ok(())
 }
+
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct CloseWall(pub(crate) CellId, pub(crate) CellId);
+
+impl Mutation<SquareGrid> for CloseWall {
+    fn mutate(
+        &mut self,
+        maze: &mut Maze<SquareGrid>,
+        _: &mut Rng,
+    ) -> Result<Vec<Event>, MazeError> {
+        if !maze.is_open(self.0, self.1) {
+            return Ok(Vec::new());
+        }
+        maze.close(self.0, self.1)?;
+        Ok(vec![Event::WallClosed(self.0, self.1)])
+    }
+}

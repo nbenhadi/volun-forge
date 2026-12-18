@@ -20,4 +20,10 @@ impl Event {
             _ => None,
         }
     }
+
+    pub(crate) const fn cells(&self) -> (CellId, CellId) {
+        match *self {
+            Self::WallOpened(a, b) | Self::WallClosed(a, b) => (a, b),
+        }
+    }
 }

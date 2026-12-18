@@ -1,7 +1,7 @@
 /// An amount of ticks, the unit of time of a dynamic maze.
 ///
-/// A tick has no length. The game that uses the maze decides how many seconds
-/// it lasts.
+/// A tick has no length. The program that uses the maze decides how many
+/// seconds it lasts.
 ///
 /// ```
 /// use volun_dynamic::Ticks;

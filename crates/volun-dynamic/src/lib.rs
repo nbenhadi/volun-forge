@@ -20,26 +20,36 @@
 //! # Ok::<(), Box<dyn std::error::Error>>(())
 //! ```
 
+mod connected;
 mod doors;
 mod dynamic_maze;
 mod event;
 mod every;
+mod guarantee;
+mod guarded;
 mod mutation;
 mod permutation;
+mod protected;
 mod rotation;
 mod shift;
 mod shift_origin;
+mod solvable;
 mod ticks;
 
 #[cfg(test)]
 mod testing;
 
+pub use connected::Connected;
 pub use doors::Doors;
 pub use dynamic_maze::DynamicMaze;
 pub use event::Event;
 pub use every::Every;
+pub use guarantee::Guarantee;
+pub use guarded::Guarded;
 pub use mutation::Mutation;
+pub use protected::Protected;
 pub use rotation::{Rotation, Turn};
 pub use shift::{Line, Shift, Way};
 pub use shift_origin::ShiftOrigin;
+pub use solvable::Solvable;
 pub use ticks::Ticks;
