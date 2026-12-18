@@ -120,7 +120,7 @@ fn the_pixels_of_a_png_are_the_same_on_every_platform() -> Result<(), Box<dyn st
         Seed::new(20_261_215),
         Percent::NONE,
     );
-    let maze = code.build()?;
+    let maze = code.build::<SquareGrid>()?;
     let solution = maze.solve(&BreadthFirst, maze.entry(), maze.exit());
     // The bytes of the file depend on the compressor, so the pixels are what is compared.
     let mut reader =

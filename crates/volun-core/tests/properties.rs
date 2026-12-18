@@ -16,9 +16,43 @@ use volun_core::solvers::{
     NoHeuristic, WallFollower,
 };
 use volun_core::{
-    Algorithm, CellId, Generator, Grid, Limits, Maze, MazeError, Percent, Rng, Seed, ShareCode,
-    Solver, SquareGrid, Target,
+    Algorithm, CellId, Generator, Grid, GridKind, GridSize, HexagonalGrid, Limits, Maze, MazeError,
+    Percent, PolarGrid, Rng, Seed, ShareCode, ShareCodeError, Solver, SquareGrid, Target,
+    ToroidalGrid, TriangularGrid,
 };
+
+fn build_on_its_grid(code: &ShareCode, limits: Limits) -> Result<usize, ShareCodeError> {
+    Ok(match code.grid() {
+        GridKind::Toroidal => code
+            .build_with_limits::<ToroidalGrid>(limits)?
+            .grid()
+            .cell_count(),
+        GridKind::Hexagonal => code
+            .build_with_limits::<HexagonalGrid>(limits)?
+            .grid()
+            .cell_count(),
+        GridKind::Triangular => code
+            .build_with_limits::<TriangularGrid>(limits)?
+            .grid()
+            .cell_count(),
+        GridKind::Polar => code
+            .build_with_limits::<PolarGrid>(limits)?
+            .grid()
+            .cell_count(),
+        _ => code
+            .build_with_limits::<SquareGrid>(limits)?
+            .grid()
+            .cell_count(),
+    })
+}
+
+fn size_of_grid(grid: GridKind, width: u32, height: u32) -> GridSize {
+    if grid == GridKind::Polar {
+        GridSize::Rings(width)
+    } else {
+        GridSize::Rectangle { width, height }
+    }
+}
 
 fn fail<E: Display>(error: E) -> TestCaseError {
     TestCaseError::fail(error.to_string())
@@ -31,7 +65,7 @@ fn perfect(
     seed: u64,
 ) -> Result<Maze<SquareGrid>, TestCaseError> {
     ShareCode::new(algorithm, width, height, Seed::new(seed), Percent::NONE)
-        .build()
+        .build::<SquareGrid>()
         .map_err(fail)
 }
 
@@ -348,7 +382,7 @@ proptest! {
         to in any::<u32>(),
     ) {
         let code = ShareCode::new(algorithm, width, height, Seed::new(seed), Percent::new(braid));
-        let maze = code.build().map_err(fail)?;
+        let maze = code.build::<SquareGrid>().map_err(fail)?;
         let (from, to) = (border_cell(*maze.grid(), from), border_cell(*maze.grid(), to));
         for hand in [Hand::Left, Hand::Right] {
             let found = WallFollower::new(hand).solve(&maze, from, to);
@@ -446,6 +480,41 @@ proptest! {
     }
 
     #[test]
+    fn a_share_code_of_any_grid_goes_and_comes_back(
+        grid in prop::sample::select(GridKind::ALL),
+        algorithm in algorithms(),
+        width in any::<u32>(),
+        height in any::<u32>(),
+        seed in any::<u64>(),
+        percent in 0u8..=100,
+    ) {
+        prop_assume!(algorithm.works_on(grid));
+        let size = size_of_grid(grid, width, height);
+        let code = ShareCode::on(grid, size, algorithm, Seed::new(seed), Percent::new(percent))
+            .map_err(fail)?;
+        let text = code.to_string();
+        prop_assert_eq!(text.parse::<ShareCode>().map_err(fail)?, code);
+        prop_assert_eq!(text.to_uppercase().parse::<ShareCode>().map_err(fail)?, code);
+    }
+
+    #[test]
+    fn a_share_code_of_any_grid_is_built_inside_the_limits_and_refused_over_them(
+        grid in prop::sample::select(GridKind::ALL),
+        width in prop_oneof![any::<u32>(), 0u32..60],
+        height in prop_oneof![any::<u32>(), 0u32..60],
+        seed in any::<u64>(),
+    ) {
+        let size = size_of_grid(grid, width, height);
+        let code = ShareCode::on(grid, size, Algorithm::Wilson, Seed::new(seed), Percent::NONE)
+            .map_err(fail)?;
+        let limits = Limits::new().with_max_cells(500);
+        match build_on_its_grid(&code, limits) {
+            Ok(cells) => prop_assert!((1..=500).contains(&cells)),
+            Err(error) => prop_assert!(matches!(error, ShareCodeError::Grid(_)), "{error}"),
+        }
+    }
+
+    #[test]
     fn a_grid_is_made_only_when_it_is_inside_the_limits(
         width in any::<u32>(),
         height in any::<u32>(),
@@ -464,7 +533,7 @@ proptest! {
     ) {
         prop_assume!(u64::from(width) * u64::from(height) > u64::from(Limits::DEFAULT_MAX_CELLS));
         let code = ShareCode::new(algorithm, width, height, Seed::new(seed), Percent::NONE);
-        prop_assert!(code.build().is_err());
+        prop_assert!(code.build::<SquareGrid>().is_err());
     }
 
     #[test]
@@ -505,7 +574,7 @@ proptest! {
     #[test]
     fn a_text_that_looks_like_a_share_code_never_panics(text in "[vV][fF0-9]{0,2}-[a-z-]{0,20}-?[0-9x-]{0,20}-?b?[0-9]{0,4}") {
         if let Ok(code) = text.parse::<ShareCode>() {
-            let _ = code.build_with_limits(Limits::new().with_max_cells(1_000));
+            let _ = build_on_its_grid(&code, Limits::new().with_max_cells(1_000));
         }
     }
 
