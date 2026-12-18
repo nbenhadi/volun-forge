@@ -82,7 +82,16 @@ impl Algorithm {
         }
     }
 
-    fn from_name(name: &str) -> Option<Self> {
+    /// Returns the algorithm that has this name, or `None` if there is none.
+    ///
+    /// ```
+    /// use volun_core::Algorithm;
+    ///
+    /// assert_eq!(Algorithm::from_name("wilson"), Some(Algorithm::Wilson));
+    /// assert_eq!(Algorithm::from_name("maze"), None);
+    /// ```
+    #[must_use]
+    pub fn from_name(name: &str) -> Option<Self> {
         Self::ALL
             .iter()
             .copied()
