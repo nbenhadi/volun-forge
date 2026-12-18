@@ -1,0 +1,22 @@
+[package]
+name = "volun-dynamic"
+version = "0.0.0"
+description = "Mazes that change over time, with rules that say when."
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+documentation = "https://docs.rs/volun-dynamic"
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+volun-core.workspace = true
+
+[target.'cfg(not(target_family = "wasm"))'.dev-dependencies]
+proptest = "1.11.0"
