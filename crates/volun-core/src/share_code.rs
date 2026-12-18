@@ -7,6 +7,7 @@ use crate::generators::{
 };
 use crate::{GridError, Limits, Maze, MazeError, Percent, Seed, SquareGrid};
 
+const ECHO_LIMIT: usize = 32;
 const GENERATION: u32 = 1;
 
 /// A generator that a share code can name.
@@ -101,6 +102,9 @@ impl Algorithm {
 
 /// The error of reading or building a share code.
 ///
+/// The text that is wrong is shown escaped and cut to 32 characters, so a long
+/// or hostile code cannot fill a screen.
+///
 /// ```
 /// use volun_core::{ShareCode, ShareCodeError};
 ///
@@ -113,21 +117,19 @@ pub enum ShareCodeError {
     #[error("a share code looks like VF1-wilson-40x30-42")]
     NotACode,
     /// The code was made by a generation that this version does not know.
-    #[error(
-        "the generation \"{0}\" of the share code is not known, this version reads generation 1"
-    )]
+    #[error("the generation {0:?} of the share code is not known, this version reads generation 1")]
     UnsupportedGeneration(String),
     /// The name of the algorithm is not known.
-    #[error("unknown algorithm \"{0}\"")]
+    #[error("unknown algorithm {0:?}")]
     UnknownAlgorithm(String),
     /// The size is not two numbers joined by an x.
-    #[error("\"{0}\" is not a size, a size looks like 40x30")]
+    #[error("{0:?} is not a size, a size looks like 40x30")]
     BadSize(String),
     /// The seed is not a whole number.
-    #[error("\"{0}\" is not a seed, a seed is a whole number")]
+    #[error("{0:?} is not a seed, a seed is a whole number")]
     BadSeed(String),
     /// The braid is not a b followed by a number from 0 to 100.
-    #[error("\"{0}\" is not a braid, a braid looks like b20")]
+    #[error("{0:?} is not a braid, a braid looks like b20")]
     BadBraid(String),
     /// The size does not make a grid.
     #[error(transparent)]
@@ -292,7 +294,7 @@ impl FromStr for ShareCode {
             return Err(ShareCodeError::NotACode);
         }
         if generation != GENERATION.to_string() {
-            return Err(ShareCodeError::UnsupportedGeneration(generation.to_owned()));
+            return Err(ShareCodeError::UnsupportedGeneration(echo(generation)));
         }
         let (body, braid) = match body.rsplit_once('-') {
             Some((head, tail)) if is_braid(tail) => (head, read_braid(tail)?),
@@ -300,19 +302,27 @@ impl FromStr for ShareCode {
         };
         let (body, seed) = body
             .rsplit_once('-')
-            .ok_or_else(|| ShareCodeError::BadSeed(body.to_owned()))?;
-        let seed = number(seed).ok_or_else(|| ShareCodeError::BadSeed(seed.to_owned()))?;
+            .ok_or_else(|| ShareCodeError::BadSeed(echo(body)))?;
+        let seed = number(seed).ok_or_else(|| ShareCodeError::BadSeed(echo(seed)))?;
         let (name, size) = body
             .rsplit_once('-')
-            .ok_or_else(|| ShareCodeError::BadSize(body.to_owned()))?;
+            .ok_or_else(|| ShareCodeError::BadSize(echo(body)))?;
         let (width, height) = size
             .split_once('x')
             .and_then(|(width, height)| Some((number(width)?, number(height)?)))
-            .ok_or_else(|| ShareCodeError::BadSize(size.to_owned()))?;
+            .ok_or_else(|| ShareCodeError::BadSize(echo(size)))?;
         let algorithm = Algorithm::from_name(name)
-            .ok_or_else(|| ShareCodeError::UnknownAlgorithm(name.to_owned()))?;
+            .ok_or_else(|| ShareCodeError::UnknownAlgorithm(echo(name)))?;
         Ok(Self::new(algorithm, width, height, Seed::new(seed), braid))
     }
+}
+
+fn echo(text: &str) -> String {
+    let mut shown: String = text.chars().take(ECHO_LIMIT).collect();
+    if shown.len() < text.len() {
+        shown.push_str("...");
+    }
+    shown
 }
 
 fn number<T: FromStr>(text: &str) -> Option<T> {
@@ -334,7 +344,7 @@ fn read_braid(segment: &str) -> Result<Percent, ShareCodeError> {
         .and_then(number::<u8>)
         .filter(|value| *value <= 100)
         .map(Percent::new)
-        .ok_or_else(|| ShareCodeError::BadBraid(segment.to_owned()))
+        .ok_or_else(|| ShareCodeError::BadBraid(echo(segment)))
 }
 
 #[cfg(test)]
@@ -531,6 +541,32 @@ mod tests {
             assert!(maze.is_perfect(), "{}", algorithm.name());
         }
         Ok(())
+    }
+
+    #[test]
+    fn an_error_shows_the_text_with_its_control_characters_escaped() {
+        let message = code("VF1-wi\u{1b}[2Jn-4x3-7").map_err(|error| error.to_string());
+        assert_eq!(
+            message,
+            Err("unknown algorithm \"wi\\u{1b}[2jn\"".to_owned())
+        );
+    }
+
+    #[test]
+    fn an_error_keeps_only_the_start_of_a_long_text() {
+        for text in [
+            format!("VF1-{}-4x3-7", "a".repeat(100_000)),
+            format!("VF1-wilson-{}-7", "4".repeat(100_000)),
+            format!("VF1-wilson-4x3-{}", "7".repeat(100_000)),
+            format!("VF1-wilson-4x3-7-b{}", "1".repeat(100_000)),
+            format!("VF{}-wilson-4x3-7", "2".repeat(100_000)),
+        ] {
+            let message = code(&text).map_err(|error| error.to_string());
+            assert!(
+                matches!(&message, Err(shown) if shown.len() < 200),
+                "{message:?}"
+            );
+        }
     }
 
     #[test]
