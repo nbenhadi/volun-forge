@@ -41,6 +41,7 @@ pub mod export;
 mod generator;
 pub mod generators;
 mod grid;
+mod hexagonal_grid;
 #[cfg(feature = "serde")]
 mod json;
 mod limits;
@@ -69,6 +70,7 @@ pub use builder::{MazeBuilder, NotSet};
 pub use cell::CellId;
 pub use generator::{Generator, Step};
 pub use grid::Grid;
+pub use hexagonal_grid::HexagonalGrid;
 pub use limits::Limits;
 pub use maze::{Maze, MazeError, Walk};
 pub use metrics::Metrics;
