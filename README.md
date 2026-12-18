@@ -23,6 +23,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 ```
 
+## Command line
+
+```bash
+cargo run -p volun-cli -- gen --algo wilson --seed 42
+cargo run -p volun-cli -- gen --code VF1-wilson-20x10-42 --format svg --output maze.svg
+cargo run -p volun-cli -- gen --format json | cargo run -p volun-cli -- solve --solver a-star
+```
+
+The formats are `ascii`, `svg`, `png` and `json`. The `png` format needs `--output`. Run `volun --help` to see every option.
+
 ## Try it
 
 ```bash
