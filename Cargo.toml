@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/volun", "crates/volun-core"]
+members = ["crates/volun", "crates/volun-core", "crates/volun-dynamic"]
 
 [workspace.package]
 edition = "2024"

@@ -823,6 +823,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "volun-dynamic"
+version = "0.0.0"
+dependencies = [
+ "proptest",
+ "volun-core",
+]
+
+[[package]]
 name = "wait-timeout"
 version = "0.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
