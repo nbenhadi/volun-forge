@@ -28,6 +28,7 @@ mod mutation;
 mod permutation;
 mod rotation;
 mod shift;
+mod shift_origin;
 mod ticks;
 
 #[cfg(test)]
@@ -40,4 +41,5 @@ pub use every::Every;
 pub use mutation::Mutation;
 pub use rotation::{Rotation, Turn};
 pub use shift::{Line, Shift, Way};
+pub use shift_origin::ShiftOrigin;
 pub use ticks::Ticks;

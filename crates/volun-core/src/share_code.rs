@@ -2,8 +2,8 @@ use std::fmt;
 use std::str::FromStr;
 
 use crate::generators::{
-    AldousBroder, BinaryTree, DepthFirst, Eller, GrowingTree, HuntAndKill, Kruskal, Prim,
-    RecursiveDivision, Sidewinder, Wilson,
+    AldousBroder, BinaryTree, DepthFirst, Eller, GrowingTree, HuntAndKill, Kruskal, OriginShift,
+    Prim, RecursiveDivision, Sidewinder, Wilson,
 };
 use crate::{GridError, Limits, Maze, MazeError, Percent, Seed, SquareGrid};
 
@@ -34,6 +34,8 @@ pub enum Algorithm {
     HuntAndKill,
     /// [`Kruskal`](crate::generators::Kruskal).
     Kruskal,
+    /// [`OriginShift`](crate::generators::OriginShift), with its default steps.
+    OriginShift,
     /// [`Prim`](crate::generators::Prim).
     Prim,
     /// [`RecursiveDivision`](crate::generators::RecursiveDivision).
@@ -54,6 +56,7 @@ impl Algorithm {
         Self::GrowingTree,
         Self::HuntAndKill,
         Self::Kruskal,
+        Self::OriginShift,
         Self::Prim,
         Self::RecursiveDivision,
         Self::Sidewinder,
@@ -71,6 +74,7 @@ impl Algorithm {
             Self::GrowingTree => "growing-tree",
             Self::HuntAndKill => "hunt-and-kill",
             Self::Kruskal => "kruskal",
+            Self::OriginShift => "origin-shift",
             Self::Prim => "prim",
             Self::RecursiveDivision => "recursive-division",
             Self::Sidewinder => "sidewinder",
@@ -242,6 +246,7 @@ impl ShareCode {
             Algorithm::GrowingTree => builder.generator(GrowingTree::default()).build()?,
             Algorithm::HuntAndKill => builder.generator(HuntAndKill).build()?,
             Algorithm::Kruskal => builder.generator(Kruskal).build()?,
+            Algorithm::OriginShift => builder.generator(OriginShift::default()).build()?,
             Algorithm::Prim => builder.generator(Prim).build()?,
             Algorithm::RecursiveDivision => builder.generator(RecursiveDivision).build()?,
             Algorithm::Sidewinder => builder.generator(Sidewinder).build()?,
@@ -342,7 +347,7 @@ mod tests {
     #[test]
     fn the_list_of_algorithms_is_a_slice_that_can_grow() {
         let all: &[Algorithm] = Algorithm::ALL;
-        assert_eq!(all.len(), 11);
+        assert_eq!(all.len(), 12);
     }
 
     #[test]
@@ -361,6 +366,7 @@ mod tests {
                 "growing-tree",
                 "hunt-and-kill",
                 "kruskal",
+                "origin-shift",
                 "prim",
                 "recursive-division",
                 "sidewinder",
