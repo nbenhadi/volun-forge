@@ -20,6 +20,7 @@
 //! # Ok::<(), Box<dyn std::error::Error>>(())
 //! ```
 
+mod doors;
 mod dynamic_maze;
 mod event;
 mod every;
@@ -32,6 +33,7 @@ mod ticks;
 #[cfg(test)]
 mod testing;
 
+pub use doors::Doors;
 pub use dynamic_maze::DynamicMaze;
 pub use event::Event;
 pub use every::Every;
