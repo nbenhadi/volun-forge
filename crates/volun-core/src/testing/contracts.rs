@@ -214,3 +214,73 @@ pub(crate) fn check_ignores_outside_neighbors<A: Generator<super::Outside>>(
     assert!(Maze::generate(super::Outside, generator, Seed::new(1))?.is_perfect());
     Ok(())
 }
+
+pub(crate) fn check_grid_contract<G: Grid>(grid: &G) {
+    for cell in grid.cells() {
+        let neighbors: Vec<CellId> = grid.neighbors(cell).collect();
+        assert!(neighbors.len() <= 8, "{cell:?} has too many neighbors");
+        assert_eq!(neighbors, grid.neighbors(cell).collect::<Vec<_>>());
+        for (position, neighbor) in neighbors.iter().enumerate() {
+            assert!(grid.contains(*neighbor), "{cell:?} points outside");
+            assert_ne!(*neighbor, cell, "{cell:?} is its own neighbor");
+            assert!(
+                !neighbors[..position].contains(neighbor),
+                "{cell:?} has {neighbor:?} twice"
+            );
+            assert!(
+                grid.neighbors(*neighbor).any(|back| back == cell),
+                "{neighbor:?} does not give {cell:?} back"
+            );
+        }
+    }
+    assert!(grid.is_connected());
+}
+
+pub(crate) fn check_every_generic_generator<G: Grid + Copy + PartialEq + std::fmt::Debug>(
+    grid: G,
+) -> Result<(), Box<dyn std::error::Error>> {
+    use crate::generators::{
+        AldousBroder, DepthFirst, GrowingTree, HuntAndKill, Kruskal, OriginShift, Prim, Selection,
+        Wilson,
+    };
+
+    check_generic(grid, &AldousBroder)?;
+    check_generic(grid, &DepthFirst)?;
+    check_generic(grid, &HuntAndKill)?;
+    check_generic(grid, &Kruskal)?;
+    check_generic(grid, &OriginShift::default())?;
+    check_generic(grid, &Prim)?;
+    check_generic(grid, &Wilson)?;
+    for selection in [Selection::Newest, Selection::Random, Selection::Mixed] {
+        check_generic(grid, &GrowingTree::new(selection))?;
+    }
+    Ok(())
+}
+
+fn check_generic<G: Grid + Copy + PartialEq + std::fmt::Debug, A: Generator<G>>(
+    grid: G,
+    generator: &A,
+) -> Result<(), Box<dyn std::error::Error>> {
+    use crate::solvers::{BidirectionalBreadthFirst, BreadthFirst, DepthFirst, Dijkstra, UnitCost};
+    use crate::{Maze, Seed};
+
+    for seed in 0..3 {
+        let maze = Maze::generate(grid, generator, Seed::new(seed))?;
+        assert!(maze.is_perfect(), "seed {seed} is not perfect");
+        assert_eq!(maze, Maze::generate(grid, generator, Seed::new(seed))?);
+        let (from, to) = (maze.entry(), maze.exit());
+        let expected = maze.solve(&BreadthFirst, from, to);
+        let path = expected.path().ok_or("a perfect maze has a path")?;
+        assert_eq!(path.first(), Some(&from));
+        assert_eq!(path.last(), Some(&to));
+        assert!(path.windows(2).all(|pair| maze.is_open(pair[0], pair[1])));
+        for solution in [
+            maze.solve(&DepthFirst, from, to),
+            maze.solve(&BidirectionalBreadthFirst, from, to),
+            maze.solve(&Dijkstra::new(UnitCost), from, to),
+        ] {
+            assert_eq!(solution.path(), Some(path));
+        }
+    }
+    Ok(())
+}

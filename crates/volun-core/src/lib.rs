@@ -62,6 +62,7 @@ mod svg;
 mod target;
 #[cfg(test)]
 mod testing;
+mod toroidal_grid;
 mod union_find;
 
 pub use builder::{MazeBuilder, NotSet};
@@ -80,3 +81,4 @@ pub use share_code::{Algorithm, ShareCode, ShareCodeError};
 pub use solver::{Solution, Solver};
 pub use square_grid::{GridError, SquareGrid};
 pub use target::Target;
+pub use toroidal_grid::ToroidalGrid;
