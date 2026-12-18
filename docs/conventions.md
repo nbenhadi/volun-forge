@@ -39,6 +39,15 @@ Each template in `.github` follows a known standard.
 - A lint is never allowed without a cause written next to it.
 - No duplicated logic. The helpers of the tests are in `crate::testing` and are defined once.
 
+## Layout of `volun-core`
+
+- The root has the essential: the maze and its builder, the cells, the traits `Grid`, `Generator` and `Solver`, the random numbers, the limits and the share code.
+- `grids/` has the shapes of grid, and `Shape`, which says how to draw them. A new grid is a new file there.
+- `generators/` and `solvers/` have one file for each algorithm.
+- `export/` has the drawing and the formats: text, SVG, PNG and JSON. A new format is a new file there.
+- `lib.rs` re-exports everything that is public, so moving a file does not change a path of the API.
+- `testing/` has the helpers of the tests. It only exists for the unit tests.
+
 ## Documentation of the API
 
 Every public item has a `///` comment. The reader is the person who uses the library, so a technical word is explained the first time it appears.

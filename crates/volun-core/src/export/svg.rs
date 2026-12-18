@@ -1,4 +1,4 @@
-use crate::drawing::{Bounds, Color, ENTRY, EXIT, MARK_RADIUS, PATH, STROKE, WALL};
+use crate::export::drawing::{Bounds, Color, ENTRY, EXIT, MARK_RADIUS, PATH, STROKE, WALL};
 use crate::{CellId, Maze, Segment, Shape, Solution};
 
 impl<G: Shape> Maze<G> {

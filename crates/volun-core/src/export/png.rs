@@ -1,5 +1,5 @@
-use crate::drawing::{Bounds, ENTRY, EXIT, MARK_RADIUS, PATH, STROKE, WALL};
-use crate::raster::Canvas;
+use crate::export::drawing::{Bounds, ENTRY, EXIT, MARK_RADIUS, PATH, STROKE, WALL};
+use crate::export::raster::Canvas;
 use crate::{Limits, Maze, Point, Segment, Shape, Solution};
 
 /// The error of drawing a maze as PNG.
