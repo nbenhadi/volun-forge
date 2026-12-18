@@ -11,34 +11,35 @@
 
 | Generator | 100x100 | 1000x1000 |
 | --- | --- | --- |
-| `aldous-broder` | 11.645 | 1423.102 |
-| `binary-tree` | 0.164 | 17.277 |
-| `depth-first` | 0.549 | 56.353 |
-| `eller` | 0.447 | 46.423 |
-| `growing-tree` | 0.694 | 79.221 |
-| `hunt-and-kill` | 0.781 | 88.574 |
-| `kruskal` | 0.643 | 89.053 |
-| `prim` | 0.636 | 67.268 |
-| `recursive-division` | 0.872 | 88.775 |
-| `sidewinder` | 0.185 | 20.923 |
-| `wilson` | 1.225 | 244.781 |
+| `aldous-broder` | 11.380 | 1414.954 |
+| `binary-tree` | 0.165 | 17.649 |
+| `depth-first` | 0.552 | 56.778 |
+| `eller` | 0.453 | 46.384 |
+| `growing-tree` | 0.697 | 82.149 |
+| `hunt-and-kill` | 0.787 | 88.902 |
+| `kruskal` | 0.651 | 93.716 |
+| `origin-shift` | 15.048 | 1537.071 |
+| `prim` | 0.652 | 69.288 |
+| `recursive-division` | 0.879 | 89.649 |
+| `sidewinder` | 0.188 | 21.347 |
+| `wilson` | 1.242 | 244.586 |
 
 ## Solvers
 
 | Solver | perfect-1000x1000 | with-loops-200x200 |
 | --- | --- | --- |
-| `a-star-manhattan` | 37.020 | 1.955 |
-| `a-star-without-heuristic` | 38.584 | 2.294 |
-| `bfs` | 20.366 | 1.141 |
-| `bidirectional-bfs` | 33.372 | 0.999 |
-| `dfs` | 17.946 | 0.274 |
-| `dijkstra` | 34.103 | 2.063 |
-| `greedy-manhattan` | 20.044 | 0.031 |
-| `wall-follower` | 38.387 | 0.042 |
+| `a-star-manhattan` | 39.315 | 1.957 |
+| `a-star-without-heuristic` | 41.070 | 2.227 |
+| `bfs` | 21.829 | 1.135 |
+| `bidirectional-bfs` | 33.024 | 0.993 |
+| `dfs` | 17.920 | 0.272 |
+| `dijkstra` | 37.382 | 2.012 |
+| `greedy-manhattan` | 20.713 | 0.031 |
+| `wall-follower` | 40.018 | 0.042 |
 
 ## Flow field
 
 | Flow field | perfect-100x100 |
 | --- | --- |
-| `build` | 0.234 |
-| `rebuild` | 0.236 |
+| `build` | 0.230 |
+| `rebuild` | 0.235 |
