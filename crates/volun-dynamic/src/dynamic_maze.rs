@@ -2,11 +2,30 @@ use std::fmt;
 
 use volun_core::{Grid, Maze, MazeError, Rng, Seed};
 
-use crate::{Event, Every, Mutation, Ticks};
+use crate::{Announcement, Event, Every, Mutation, Ticks};
+
+trait CloneMutation<G: Grid>: Mutation<G> {
+    fn clone_box(&self) -> Box<dyn CloneMutation<G>>;
+}
+
+impl<G: Grid, M: Mutation<G> + Clone + 'static> CloneMutation<G> for M {
+    fn clone_box(&self) -> Box<dyn CloneMutation<G>> {
+        Box::new(self.clone())
+    }
+}
 
 struct Rule<G: Grid> {
     every: Every,
-    mutation: Box<dyn Mutation<G>>,
+    mutation: Box<dyn CloneMutation<G>>,
+}
+
+impl<G: Grid> Clone for Rule<G> {
+    fn clone(&self) -> Self {
+        Self {
+            every: self.every,
+            mutation: self.mutation.clone_box(),
+        }
+    }
 }
 
 /// A maze that changes as ticks go by.
@@ -56,8 +75,15 @@ impl<G: Grid> DynamicMaze<G> {
     }
 
     /// Adds a rule: `mutation` runs each time `every` is due.
+    ///
+    /// The mutation is cloned when the changes are announced, so it must be
+    /// [`Clone`].
     #[must_use]
-    pub fn with_rule<M: Mutation<G> + 'static>(mut self, every: Every, mutation: M) -> Self {
+    pub fn with_rule<M: Mutation<G> + Clone + 'static>(
+        mut self,
+        every: Every,
+        mutation: M,
+    ) -> Self {
         self.rules.push(Rule {
             every,
             mutation: Box::new(mutation),
@@ -94,6 +120,57 @@ impl<G: Grid> DynamicMaze<G> {
             }
         }
         Ok(events)
+    }
+}
+
+impl<G: Grid + Clone> DynamicMaze<G> {
+    /// Tells what will change in the next `ticks` ticks, without changing the
+    /// maze.
+    ///
+    /// The changes are made on a copy of the maze, of the rules and of the
+    /// random numbers, so the announced changes are the ones that happen when
+    /// the ticks go by, in the same order. It costs as much as the ticks it
+    /// looks at.
+    ///
+    /// ```
+    /// # use volun_core::{CellId, Maze, Seed, SquareGrid};
+    /// use volun_dynamic::{Doors, DynamicMaze, Every, Ticks};
+    ///
+    /// # let maze = Maze::new(SquareGrid::new(2, 1)?);
+    /// let doors = Doors::new([(CellId::new(0), CellId::new(1))]);
+    /// let every = Every::new(Ticks::new(3));
+    /// let dynamic = DynamicMaze::new(maze, Seed::new(1)).with_rule(every, doors);
+    /// let announced = dynamic.announce(Ticks::new(3))?;
+    /// assert_eq!(announced[0].at(), Ticks::new(3));
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
+    ///
+    /// # Errors
+    ///
+    /// Returns the error of the first mutation that fails in those ticks.
+    pub fn announce(&self, ticks: Ticks) -> Result<Vec<Announcement>, MazeError> {
+        let mut copy = self.clone();
+        let mut announced = Vec::new();
+        for _ in 0..ticks.value() {
+            let at = copy.now.next();
+            announced.extend(
+                copy.tick()?
+                    .into_iter()
+                    .map(|event| Announcement::new(at, event)),
+            );
+        }
+        Ok(announced)
+    }
+}
+
+impl<G: Grid + Clone> Clone for DynamicMaze<G> {
+    fn clone(&self) -> Self {
+        Self {
+            maze: self.maze.clone(),
+            rng: self.rng.clone(),
+            now: self.now,
+            rules: self.rules.clone(),
+        }
     }
 }
 
@@ -210,6 +287,80 @@ mod tests {
     }
 
     #[test]
+    fn announces_the_events_of_the_next_ticks_with_their_tick() {
+        let dynamic = DynamicMaze::new(maze(), Seed::new(1))
+            .with_rule(Every::new(Ticks::new(2)), Pulse(id(0), id(1)));
+        let announced = dynamic
+            .announce(Ticks::new(5))
+            .expect("a pulse is always valid");
+        let at: Vec<u64> = announced.iter().map(|one| one.at().value()).collect();
+        assert_eq!(at, [2, 4]);
+        assert_eq!(announced[0].event(), Event::WallClosed(id(0), id(1)));
+    }
+
+    #[test]
+    fn announcing_changes_nothing() {
+        let dynamic =
+            DynamicMaze::new(maze(), Seed::new(1)).with_rule(Every::new(Ticks::new(1)), Wander);
+        let before = dynamic.clone();
+        dynamic
+            .announce(Ticks::new(30))
+            .expect("a wander is always valid");
+        assert_eq!(dynamic.maze(), before.maze());
+        assert_eq!(dynamic.now(), Ticks::new(0));
+    }
+
+    #[test]
+    fn announces_nothing_for_zero_ticks() {
+        let dynamic =
+            DynamicMaze::new(maze(), Seed::new(1)).with_rule(Every::new(Ticks::new(1)), Wander);
+        assert_eq!(dynamic.announce(Ticks::new(0)), Ok(Vec::new()));
+    }
+
+    #[test]
+    fn announces_the_error_of_a_mutation_that_fails() {
+        let dynamic =
+            DynamicMaze::new(maze(), Seed::new(1)).with_rule(Every::new(Ticks::new(3)), Failing);
+        assert_eq!(dynamic.announce(Ticks::new(2)), Ok(Vec::new()));
+        assert_eq!(
+            dynamic.announce(Ticks::new(3)),
+            Err(MazeError::NotNeighbors)
+        );
+    }
+
+    #[test]
+    fn announces_in_the_order_of_the_rules() {
+        let dynamic = DynamicMaze::new(maze(), Seed::new(1))
+            .with_rule(Every::new(Ticks::new(1)), Pulse(id(0), id(1)))
+            .with_rule(Every::new(Ticks::new(1)), Pulse(id(2), id(3)));
+        let events: Vec<Event> = dynamic
+            .announce(Ticks::new(2))
+            .expect("a pulse is always valid")
+            .iter()
+            .map(Announcement::event)
+            .collect();
+        assert_eq!(
+            events,
+            [
+                Event::WallClosed(id(0), id(1)),
+                Event::WallClosed(id(2), id(3)),
+                Event::WallClosed(id(0), id(1)),
+                Event::WallClosed(id(2), id(3)),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_copy_changes_apart_from_the_original() {
+        let dynamic =
+            DynamicMaze::new(maze(), Seed::new(1)).with_rule(Every::new(Ticks::new(1)), Wander);
+        let mut copy = dynamic.clone();
+        copy.tick().expect("a wander is always valid");
+        assert_eq!(dynamic.now(), Ticks::new(0));
+        assert_eq!(copy.now(), Ticks::new(1));
+    }
+
+    #[test]
     fn shows_its_clock_and_its_rules_in_debug() {
         let dynamic =
             DynamicMaze::new(maze(), Seed::new(1)).with_rule(Every::new(Ticks::new(1)), Wander);
@@ -227,10 +378,26 @@ mod tests {
                 match event {
                     Event::WallOpened(a, b) => replay.open(a, b),
                     Event::WallClosed(a, b) => replay.close(a, b),
+                    Event::SectorRotated { .. } => Ok(()),
                 }
                 .map_err(|error| TestCaseError::fail(error.to_string()))?;
             }
             prop_assert_eq!(&replay, dynamic.maze());
+        }
+
+        #[test]
+        fn the_announced_changes_are_the_changes_that_happen(seed in any::<u64>(), ticks in 0u64..=60) {
+            let mut dynamic = DynamicMaze::new(maze(), Seed::new(seed))
+                .with_rule(Every::new(Ticks::new(1)), Wander)
+                .with_rule(Every::new(Ticks::new(3)), Wander);
+            let announced = dynamic.announce(Ticks::new(ticks)).map_err(|error| TestCaseError::fail(error.to_string()))?;
+            let mut happened = Vec::new();
+            for _ in 0..ticks {
+                let events = dynamic.tick().map_err(|error| TestCaseError::fail(error.to_string()))?;
+                happened.extend(events.into_iter().map(|event| (dynamic.now(), event)));
+            }
+            let announced: Vec<_> = announced.iter().map(|one| (one.at(), one.event())).collect();
+            prop_assert_eq!(announced, happened);
         }
 
         #[test]

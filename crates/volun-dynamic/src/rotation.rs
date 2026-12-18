@@ -29,8 +29,9 @@ impl Turn {
 /// cross the border of the sector stay where they are. The number of passages
 /// does not change, and the opposite turn gives back the maze.
 ///
-/// It reports a [`Event::WallOpened`] and a [`Event::WallClosed`] for each
-/// passage that is not as it was. It works with a [`SquareGrid`].
+/// It reports a [`Event::SectorRotated`], and then a [`Event::WallOpened`] or
+/// a [`Event::WallClosed`] for each passage that is not as it was. A sector of
+/// less than two cells reports nothing. It works with a [`SquareGrid`].
 ///
 /// ```
 /// # use volun_core::{CellId, Maze, MazeError, Rng, Seed, SquareGrid};
@@ -103,7 +104,12 @@ impl Mutation<SquareGrid> for Rotation {
         _: &mut Rng,
     ) -> Result<Vec<Event>, MazeError> {
         let moves = self.moves(*maze.grid())?;
-        permute(maze, &moves)
+        let mut events = permute(maze, &moves)?;
+        if self.size > 1 {
+            let Self { x, y, size, turn } = *self;
+            events.insert(0, Event::SectorRotated { x, y, size, turn });
+        }
+        Ok(events)
     }
 }
 
@@ -138,16 +144,38 @@ mod tests {
     }
 
     #[test]
-    fn tells_what_opened_and_what_closed_in_order() {
+    fn tells_that_the_sector_turned_and_what_opened_and_closed_in_order() {
         let mut maze = open_maze(3, 3, &[(0, 1)]);
         let events = rotate(&mut maze, Rotation::new(0, 0, 2, Turn::Clockwise))
             .expect("the sector is in the grid");
         assert_eq!(
             events,
             [
+                Event::SectorRotated {
+                    x: 0,
+                    y: 0,
+                    size: 2,
+                    turn: Turn::Clockwise
+                },
                 Event::WallOpened(id(1), id(4)),
-                Event::WallClosed(id(1), id(0))
+                Event::WallClosed(id(1), id(0)),
             ]
+        );
+    }
+
+    #[test]
+    fn tells_that_the_sector_turned_even_when_no_wall_changed() {
+        let mut maze = open_maze(3, 3, &[]);
+        let events = rotate(&mut maze, Rotation::new(1, 1, 2, Turn::CounterClockwise))
+            .expect("the sector is in the grid");
+        assert_eq!(
+            events,
+            [Event::SectorRotated {
+                x: 1,
+                y: 1,
+                size: 2,
+                turn: Turn::CounterClockwise
+            }]
         );
     }
 

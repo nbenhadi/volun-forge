@@ -7,10 +7,11 @@ use crate::Event;
 /// # Implementing
 ///
 /// A mutation changes the maze only through the methods of [`Maze`], and
-/// returns one event for each change it made, in the order it made them. It
-/// takes every random choice from the generator it is given and from nowhere
-/// else. If it does not, the events do not tell the truth and the same seed
-/// stops giving the same maze.
+/// returns an event for each change it made, in the order it made them. An
+/// event that sums up several changes, as [`Event::SectorRotated`] does, comes
+/// before them. It takes every random choice from the generator it is given
+/// and from nowhere else. If it does not, the events do not tell the truth and
+/// the same seed stops giving the same maze.
 ///
 /// A closure with the same parameters is a mutation too.
 ///

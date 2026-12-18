@@ -76,6 +76,7 @@ pub(crate) fn replay(maze: &mut Maze<SquareGrid>, events: &[Event]) -> Result<()
         match *event {
             Event::WallOpened(a, b) => maze.open(a, b)?,
             Event::WallClosed(a, b) => maze.close(a, b)?,
+            Event::SectorRotated { .. } => {}
         }
     }
     Ok(())
