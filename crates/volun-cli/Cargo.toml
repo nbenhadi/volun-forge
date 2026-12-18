@@ -1,0 +1,25 @@
+[package]
+name = "volun-cli"
+version = "0.0.0"
+description = "The command line app of Volun Forge: make and solve mazes."
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "volun"
+path = "src/main.rs"
+doc = false
+
+[dependencies]
+anyhow = "1.0.105"
+clap = { version = "4.6.10", features = ["derive"] }
+volun-core = { workspace = true, features = ["serde", "svg", "png"] }
