@@ -19,6 +19,10 @@ pub enum GridError {
     /// hold.
     #[error("the grid has too many cells")]
     TooLarge,
+    /// The shape cannot have its cells touch one another, so no maze can reach
+    /// all of them.
+    #[error("the cells of the grid do not all touch")]
+    Disconnected,
 }
 
 /// A grid of square cells. Each cell touches the four cells next to it.
