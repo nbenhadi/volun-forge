@@ -50,6 +50,7 @@ mod metrics;
 mod percent;
 #[cfg(feature = "png")]
 mod png;
+mod polar_grid;
 #[cfg(feature = "png")]
 mod raster;
 mod rng;
@@ -78,6 +79,7 @@ pub use metrics::Metrics;
 pub use percent::Percent;
 #[cfg(feature = "png")]
 pub use png::PngError;
+pub use polar_grid::PolarGrid;
 pub use rng::{Rng, Seed};
 pub use shape::{Point, Segment, Shape};
 pub use share_code::{Algorithm, ShareCode, ShareCodeError};
