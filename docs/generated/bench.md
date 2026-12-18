@@ -2,7 +2,7 @@
 
 # Benchmark results
 
-- Date: 2026-12-17
+- Date: 2026-12-18
 - Machine: AMD Ryzen 5 7600X 6-Core Processor
 - Compiler: rustc 1.100.1 (20ddd0171 2026-11-25) (Arch Linux rust 1:1.100.1-1)
 - Each figure is the median estimate of criterion, in milliseconds
@@ -11,34 +11,34 @@
 
 | Generator | 100x100 | 1000x1000 |
 | --- | --- | --- |
-| `aldous-broder` | 11.467 | 1407.187 |
-| `binary-tree` | 0.164 | 17.263 |
-| `depth-first` | 0.542 | 55.572 |
-| `eller` | 0.452 | 46.544 |
-| `growing-tree` | 0.901 | 613.858 |
-| `hunt-and-kill` | 0.784 | 87.948 |
-| `kruskal` | 0.638 | 86.945 |
-| `prim` | 0.646 | 68.717 |
-| `recursive-division` | 0.886 | 90.386 |
-| `sidewinder` | 0.183 | 20.960 |
-| `wilson` | 1.262 | 248.774 |
+| `aldous-broder` | 11.645 | 1423.102 |
+| `binary-tree` | 0.164 | 17.277 |
+| `depth-first` | 0.549 | 56.353 |
+| `eller` | 0.447 | 46.423 |
+| `growing-tree` | 0.694 | 79.221 |
+| `hunt-and-kill` | 0.781 | 88.574 |
+| `kruskal` | 0.643 | 89.053 |
+| `prim` | 0.636 | 67.268 |
+| `recursive-division` | 0.872 | 88.775 |
+| `sidewinder` | 0.185 | 20.923 |
+| `wilson` | 1.225 | 244.781 |
 
 ## Solvers
 
 | Solver | perfect-1000x1000 | with-loops-200x200 |
 | --- | --- | --- |
-| `a-star-manhattan` | 34.875 | 1.920 |
-| `a-star-without-heuristic` | 36.060 | 2.210 |
-| `bfs` | 20.647 | 1.146 |
-| `bidirectional-bfs` | 32.774 | 1.009 |
-| `dfs` | 18.000 | 0.270 |
-| `dijkstra` | 32.786 | 2.029 |
-| `greedy-manhattan` | 19.811 | 0.031 |
-| `wall-follower` | 37.818 | 0.042 |
+| `a-star-manhattan` | 37.020 | 1.955 |
+| `a-star-without-heuristic` | 38.584 | 2.294 |
+| `bfs` | 20.366 | 1.141 |
+| `bidirectional-bfs` | 33.372 | 0.999 |
+| `dfs` | 17.946 | 0.274 |
+| `dijkstra` | 34.103 | 2.063 |
+| `greedy-manhattan` | 20.044 | 0.031 |
+| `wall-follower` | 38.387 | 0.042 |
 
 ## Flow field
 
 | Flow field | perfect-100x100 |
 | --- | --- |
-| `build` | 0.219 |
-| `rebuild` | 0.221 |
+| `build` | 0.234 |
+| `rebuild` | 0.236 |
