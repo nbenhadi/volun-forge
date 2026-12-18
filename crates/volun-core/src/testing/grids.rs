@@ -1,4 +1,4 @@
-use crate::shape::outline;
+use crate::grids::outline;
 use crate::{CellId, Grid, Point, Segment, Shape};
 
 /// A grid in a circle: every cell touches the next one and the previous one.

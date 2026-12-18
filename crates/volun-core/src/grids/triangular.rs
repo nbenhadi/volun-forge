@@ -1,4 +1,4 @@
-use crate::shape::Segment;
+use crate::Segment;
 use crate::{CellId, Grid, GridError, Limits, Point, Shape, SquareGrid};
 
 const ROW_HEIGHT: f64 = 0.866_025_403_784_438_6;

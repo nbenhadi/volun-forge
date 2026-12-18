@@ -1,4 +1,4 @@
-use crate::shape::outline;
+use crate::grids::outline;
 use crate::{CellId, Grid, Limits, Point, Segment, Shape};
 
 /// The error of building a grid.
