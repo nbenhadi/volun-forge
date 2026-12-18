@@ -26,6 +26,9 @@ pub enum MazeError {
     /// No maze met the target before the attempts ran out.
     #[error("no maze met the target")]
     TargetNotMet,
+    /// The maze is not perfect: it is not a spanning tree.
+    #[error("the maze is not perfect")]
+    NotPerfect,
 }
 
 /// A maze: a grid and the passages that are open between its cells.

@@ -38,7 +38,7 @@ fn made(algorithm: Algorithm, braid: u8) -> Result<u64, Box<dyn std::error::Erro
     Ok(fingerprint(&code.build()?))
 }
 
-const EXPECTED: [(Algorithm, u8, u64); 22] = [
+const EXPECTED: [(Algorithm, u8, u64); 24] = [
     (Algorithm::AldousBroder, 0, 0x90bd_4ea8_7ab5_b2d4),
     (Algorithm::AldousBroder, 35, 0x99e6_28d5_9395_a230),
     (Algorithm::BinaryTree, 0, 0xa774_e655_4205_1a12),
@@ -53,6 +53,8 @@ const EXPECTED: [(Algorithm, u8, u64); 22] = [
     (Algorithm::HuntAndKill, 35, 0xc8ba_dc1c_346b_59b0),
     (Algorithm::Kruskal, 0, 0xb8a6_9e70_2f0e_4584),
     (Algorithm::Kruskal, 35, 0xbaca_5264_2293_d827),
+    (Algorithm::OriginShift, 0, 0xdd23_4bef_3433_730e),
+    (Algorithm::OriginShift, 35, 0xe740_7625_1f69_f859),
     (Algorithm::Prim, 0, 0x9b53_f662_acb1_f684),
     (Algorithm::Prim, 35, 0xfa6f_b028_31a2_0d36),
     (Algorithm::RecursiveDivision, 0, 0x6423_42f0_daf2_eac2),

@@ -7,8 +7,8 @@ use proptest::prelude::*;
 use proptest::sample::select;
 use proptest::test_runner::TestCaseError;
 use volun_core::generators::{
-    AldousBroder, BinaryTree, DepthFirst, Eller, GrowingTree, HuntAndKill, Kruskal, Prim,
-    RecursiveDivision, Sidewinder, Wilson,
+    AldousBroder, BinaryTree, DepthFirst, Eller, GrowingTree, HuntAndKill, Kruskal, OriginShift,
+    OriginTree, Prim, RecursiveDivision, Sidewinder, Wilson,
 };
 use volun_core::solvers::DepthFirst as DepthFirstSolver;
 use volun_core::solvers::{
@@ -199,8 +199,50 @@ proptest! {
         same_steps_by_steps_and_at_once(&HuntAndKill, width, height, seed)?;
         same_steps_by_steps_and_at_once(&Wilson, width, height, seed)?;
         same_steps_by_steps_and_at_once(&Kruskal, width, height, seed)?;
+        same_steps_by_steps_and_at_once(&OriginShift::default(), width, height, seed)?;
         same_steps_by_steps_and_at_once(&Prim, width, height, seed)?;
         same_steps_by_steps_and_at_once(&RecursiveDivision, width, height, seed)?;
+    }
+
+    #[test]
+    fn origin_shift_keeps_the_maze_perfect_after_each_step(
+        width in 1u32..=12,
+        height in 1u32..=12,
+        seed in any::<u64>(),
+        shifts in 0usize..=100,
+    ) {
+        let grid = SquareGrid::new(width, height).map_err(fail)?;
+        let mut tree = OriginTree::new(&grid).ok_or_else(|| fail("the grid has cells"))?;
+        let mut maze = Maze::new(grid);
+        for (cell, parent) in tree.passages() {
+            maze.open(cell, parent).map_err(fail)?;
+        }
+        let mut rng = Rng::new(Seed::new(seed));
+        for _ in 0..shifts {
+            let Some(shifted) = tree.shift(&grid, &mut rng) else { break };
+            for step in shifted.steps() {
+                maze.apply(step).map_err(fail)?;
+            }
+            prop_assert!(maze.is_perfect());
+            prop_assert_eq!(tree.passages().count(), maze.passage_count());
+            prop_assert!(tree.passages().all(|(cell, parent)| maze.is_open(cell, parent)));
+        }
+    }
+
+    #[test]
+    fn the_tree_of_a_perfect_maze_has_the_passages_of_the_maze(
+        algorithm in algorithms(),
+        width in 1u32..=16,
+        height in 1u32..=16,
+        seed in any::<u64>(),
+        origin in any::<u32>(),
+    ) {
+        let maze = perfect(algorithm, width, height, seed)?;
+        let origin = cell(*maze.grid(), origin);
+        let tree = OriginTree::from_maze(&maze, origin).map_err(fail)?;
+        prop_assert_eq!(tree.origin(), origin);
+        prop_assert_eq!(tree.passages().count() + 1, maze.grid().cell_count());
+        prop_assert!(tree.passages().all(|(cell, parent)| maze.is_open(cell, parent)));
     }
 
     #[test]
