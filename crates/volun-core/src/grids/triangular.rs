@@ -164,10 +164,11 @@ impl Shape for TriangularGrid {
 
 #[cfg(test)]
 mod tests {
-    use std::collections::BTreeMap;
-
     use super::*;
-    use crate::testing::{check_every_generic_generator, check_grid_contract, id, indexes};
+    use crate::testing::{
+        check_border_has_no_gap, check_every_generic_generator, check_grid_contract,
+        check_walls_are_the_same_from_either_side, close, id, indexes, length,
+    };
 
     fn grid(width: u32, height: u32) -> Result<TriangularGrid, GridError> {
         TriangularGrid::new(width, height)
@@ -177,14 +178,6 @@ mod tests {
         grid.cell(x, y)
             .map(|cell| indexes(grid.neighbors(cell)))
             .unwrap_or_default()
-    }
-
-    fn close(left: f64, right: f64) -> bool {
-        (left - right).abs() < 1e-9
-    }
-
-    fn length(wall: Segment) -> f64 {
-        (wall.end().x() - wall.start().x()).hypot(wall.end().y() - wall.start().y())
     }
 
     #[test]
@@ -295,12 +288,7 @@ mod tests {
     #[test]
     fn a_wall_is_the_same_from_either_side() -> Result<(), GridError> {
         let triangles = grid(5, 4)?;
-        assert!(triangles.edges().count() > 0);
-        for (first, second) in triangles.edges() {
-            let wall = triangles.wall(first, second);
-            assert!(wall.is_some());
-            assert_eq!(wall, triangles.wall(second, first));
-        }
+        check_walls_are_the_same_from_either_side(&triangles);
         Ok(())
     }
 
@@ -327,16 +315,7 @@ mod tests {
     #[test]
     fn the_border_has_no_gap() -> Result<(), GridError> {
         for (width, height) in [(1, 1), (4, 3), (1, 2), (5, 1), (6, 6)] {
-            let mut ends = BTreeMap::new();
-            for side in grid(width, height)?.border() {
-                for end in [side.start(), side.end()] {
-                    *ends
-                        .entry((end.x().to_bits(), end.y().to_bits()))
-                        .or_insert(0) += 1;
-                }
-            }
-            assert_ne!(ends.len(), 0);
-            assert!(ends.values().all(|&times| times == 2), "{width}x{height}");
+            check_border_has_no_gap(&grid(width, height)?);
         }
         Ok(())
     }

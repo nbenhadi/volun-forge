@@ -147,10 +147,11 @@ impl Shape for HexagonalGrid {
 
 #[cfg(test)]
 mod tests {
-    use std::collections::BTreeMap;
-
     use super::*;
-    use crate::testing::{check_every_generic_generator, check_grid_contract, id, indexes};
+    use crate::testing::{
+        check_border_has_no_gap, check_every_generic_generator, check_grid_contract,
+        check_walls_are_the_same_from_either_side, close, id, indexes, length,
+    };
 
     const RADIUS: f64 = 2.0 * HALF_RADIUS;
 
@@ -162,14 +163,6 @@ mod tests {
         grid.cell(x, y)
             .map(|cell| indexes(grid.neighbors(cell)))
             .unwrap_or_default()
-    }
-
-    fn close(left: f64, right: f64) -> bool {
-        (left - right).abs() < 1e-9
-    }
-
-    fn length(wall: Segment) -> f64 {
-        (wall.end().x() - wall.start().x()).hypot(wall.end().y() - wall.start().y())
     }
 
     #[test]
@@ -259,12 +252,7 @@ mod tests {
     #[test]
     fn a_wall_is_the_same_from_either_side() -> Result<(), GridError> {
         let hexagons = grid(5, 4)?;
-        assert!(hexagons.edges().count() > 0);
-        for (first, second) in hexagons.edges() {
-            let wall = hexagons.wall(first, second);
-            assert!(wall.is_some());
-            assert_eq!(wall, hexagons.wall(second, first));
-        }
+        check_walls_are_the_same_from_either_side(&hexagons);
         Ok(())
     }
 
@@ -291,16 +279,7 @@ mod tests {
     #[test]
     fn the_border_has_no_gap() -> Result<(), GridError> {
         for (width, height) in [(1, 1), (4, 3), (1, 5), (5, 1), (6, 6)] {
-            let mut ends = BTreeMap::new();
-            for side in grid(width, height)?.border() {
-                for end in [side.start(), side.end()] {
-                    *ends
-                        .entry((end.x().to_bits(), end.y().to_bits()))
-                        .or_insert(0) += 1;
-                }
-            }
-            assert!(!ends.is_empty());
-            assert!(ends.values().all(|&times| times == 2), "{width}x{height}");
+            check_border_has_no_gap(&grid(width, height)?);
         }
         Ok(())
     }

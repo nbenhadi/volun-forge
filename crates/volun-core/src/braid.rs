@@ -68,12 +68,8 @@ impl<G: Grid> Maze<G> {
 mod tests {
     use super::*;
     use crate::generators::{DepthFirst, Wilson};
-    use crate::testing::{DeadEnds, Ring, id};
+    use crate::testing::{DeadEnds, Ring, id, open_step};
     use crate::{GridError, SquareGrid};
-
-    fn open(a: u32, b: u32) -> Step {
-        Step::Open(id(a), id(b))
-    }
 
     fn wilson(
         width: u32,
@@ -170,12 +166,17 @@ mod tests {
     #[test]
     fn gives_the_reference_passages() -> Result<(), Box<dyn std::error::Error>> {
         let mut near = depth_first(4, 3, 7)?;
-        assert_eq!(near.braid(Percent::ALL, Seed::new(5))?, [open(2, 3)]);
+        assert_eq!(near.braid(Percent::ALL, Seed::new(5))?, [open_step(2, 3)]);
         for percent in [Percent::ALL, Percent::new(50)] {
             let mut maze = depth_first(5, 4, 3)?;
             assert_eq!(
                 maze.braid(percent, Seed::new(9))?,
-                [open(0, 1), open(4, 3), open(13, 8), open(15, 16)]
+                [
+                    open_step(0, 1),
+                    open_step(4, 3),
+                    open_step(13, 8),
+                    open_step(15, 16)
+                ]
             );
             assert_eq!(DeadEnds::count(&maze), 0);
         }

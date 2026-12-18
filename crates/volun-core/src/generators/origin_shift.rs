@@ -214,16 +214,8 @@ fn grow<I: Iterator<Item = CellId>>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::testing::{DeadEnds, Outside, check_contract, id};
+    use crate::testing::{DeadEnds, Outside, check_contract, close_step, id, open_step};
     use crate::{GridError, Seed, SquareGrid};
-
-    fn open(a: u32, b: u32) -> Step {
-        Step::Open(id(a), id(b))
-    }
-
-    fn close(a: u32, b: u32) -> Step {
-        Step::Close(id(a), id(b))
-    }
 
     fn steps_of(
         generator: OriginShift,
@@ -259,17 +251,17 @@ mod tests {
         assert_eq!(
             steps_of(OriginShift::new(0), 4, 3, 7)?,
             [
-                open(0, 1),
-                open(1, 2),
-                open(2, 3),
-                open(3, 7),
-                open(4, 5),
-                open(5, 6),
-                open(6, 7),
-                open(7, 11),
-                open(8, 9),
-                open(9, 10),
-                open(10, 11),
+                open_step(0, 1),
+                open_step(1, 2),
+                open_step(2, 3),
+                open_step(3, 7),
+                open_step(4, 5),
+                open_step(5, 6),
+                open_step(6, 7),
+                open_step(7, 11),
+                open_step(8, 9),
+                open_step(9, 10),
+                open_step(10, 11),
             ]
         );
         Ok(())
@@ -281,22 +273,22 @@ mod tests {
         assert_eq!(
             steps[11..],
             [
-                open(10, 6),
-                close(6, 7),
-                open(6, 7),
-                close(7, 11),
-                open(5, 1),
-                close(1, 2),
-                open(1, 2),
-                close(2, 3),
-                open(2, 6),
-                close(6, 5),
-                open(6, 5),
-                close(5, 1),
-                open(4, 8),
-                close(8, 9),
-                open(7, 11),
-                close(11, 10),
+                open_step(10, 6),
+                close_step(6, 7),
+                open_step(6, 7),
+                close_step(7, 11),
+                open_step(5, 1),
+                close_step(1, 2),
+                open_step(1, 2),
+                close_step(2, 3),
+                open_step(2, 6),
+                close_step(6, 5),
+                open_step(6, 5),
+                close_step(5, 1),
+                open_step(4, 8),
+                close_step(8, 9),
+                open_step(7, 11),
+                close_step(11, 10),
             ]
         );
         Ok(())

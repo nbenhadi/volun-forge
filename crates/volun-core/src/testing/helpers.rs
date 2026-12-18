@@ -104,3 +104,11 @@ pub(crate) fn how_often_each_maze_appears<A: Generator<SquareGrid>>(
     }
     Ok(counts)
 }
+
+pub(crate) fn open_step(first: u32, second: u32) -> Step {
+    Step::Open(id(first), id(second))
+}
+
+pub(crate) fn close_step(first: u32, second: u32) -> Step {
+    Step::Close(id(first), id(second))
+}
